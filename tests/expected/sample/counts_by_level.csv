@@ -1,0 +1,6 @@
+level,count
+DEBUG,1
+ERROR,5
+FATAL,1
+INFO,5
+WARN,2

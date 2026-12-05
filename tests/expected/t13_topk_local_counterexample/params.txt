@@ -1,0 +1,6 @@
+# Tham so chay cho ca t13_topk_local_counterexample (tai lieu 02 §7.2)
+input=tests/data/t13_topk_local_counterexample.log
+k=3
+window=1m
+window-by=code
+max-warnings=10

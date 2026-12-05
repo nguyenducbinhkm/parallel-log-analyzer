@@ -1,0 +1,6 @@
+# Tham so chay cho ca t03_trailing_blank_lines (tai lieu 02 §7.2)
+input=tests/data/t03_trailing_blank_lines.log
+k=3
+window=1m
+window-by=code
+max-warnings=10

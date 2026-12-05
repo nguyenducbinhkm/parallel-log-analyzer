@@ -1,0 +1,6 @@
+# Tham so chay cho bo dap an sample (tai lieu 06 §8)
+input=tests/data/sample.log
+k=3
+window=1m
+window-by=code
+max-warnings=10

@@ -1,0 +1,6 @@
+# Tham so chay cho ca t08_window_boundary_5m (tai lieu 02 §7.2)
+input=tests/data/t08_window_boundary_5m.log
+k=3
+window=5m
+window-by=code
+max-warnings=10

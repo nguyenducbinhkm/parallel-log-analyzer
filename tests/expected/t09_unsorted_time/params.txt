@@ -1,0 +1,6 @@
+# Tham so chay cho ca t09_unsorted_time (tai lieu 02 §7.2)
+input=tests/data/t09_unsorted_time.log
+k=3
+window=1m
+window-by=code
+max-warnings=10
