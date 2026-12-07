@@ -1,6 +1,3 @@
-// Bo ca bien T01–T14 (tai lieu 02 §7.2, 16 I-02…I-15, 15 TC-F2): chay ban tuan tu dau–cuoi tren
-// tung file tests/data/tNN_*.log voi tham so trong tests/expected/<ca>/params.txt, so TUNG BYTE
-// 9 file CSV + canh bao voi dap an. Them cac kiem tra rieng cho T09, T11, T13.
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
@@ -111,7 +108,7 @@ EDGE_CASE(t13_phan_vi_du_topk_cuc_bo, "t13_topk_local_counterexample")
 EDGE_CASE(t14_msg_dac_biet, "t14_msg_tricky")
 
 TEST(edge_t09_giong_ban_da_sap_xep) {
-    // Sap xep lai cac dong theo thoi gian -> moi CSV phai giong het ban khong sap xep (T09).
+    // Sap xep lai cac dong theo thoi gian -> moi CSV phai giong het ban khong sap xep.
     const std::string text = read_text(kData + "/t09_unsorted_time.log");
     std::vector<std::string> lines;
     std::istringstream in(text);
@@ -130,7 +127,7 @@ TEST(edge_t09_giong_ban_da_sap_xep) {
 }
 
 TEST(edge_t13_top1_la_C) {
-    // Phan vi du 02 §5.4: nua dau A=10, C=9; nua sau B=10, C=9. Top-1 cuc bo moi nua la A, B
+    // Phan vi du: nua dau A=10, C=9; nua sau B=10, C=9. Top-1 cuc bo moi nua la A, B
     // nhung tong C = 18 moi la lon nhat.
     const Buffer b = read_file(kData + "/t13_topk_local_counterexample.log");
     const Stats st = run_seq(b, 60000, 10);

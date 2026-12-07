@@ -1,4 +1,3 @@
-// stats.cpp — cap nhat, gop va kiem tra bo dem (tai lieu 06 §5, 09 §3.5, 10 §4.4–4.6).
 #include <algorithm>
 
 #include "stats.hpp"
@@ -122,7 +121,6 @@ std::vector<std::string> check_invariants(const Stats& st) {
     std::vector<std::string> err;
     auto expect = [&err](bool ok, const std::string& msg) { if (!ok) err.push_back(msg); };
 
-    // I1, I2, I3
     expect(st.physical_lines == st.total_lines + st.blank_lines,
            "I1: physical_lines (" + num(st.physical_lines) + ") != total_lines + blank_lines (" +
            num(st.total_lines + st.blank_lines) + ")");
@@ -136,7 +134,7 @@ std::vector<std::string> check_invariants(const Stats& st) {
            "I3: tong malformed_by_reason (" + num(by_reason) + ") != malformed_lines (" +
            num(st.malformed_lines) + ")");
 
-    // I5: tong theo code = tong theo level = tong cac cua so = valid_events (V1: selected = valid)
+    // Tong theo code = tong theo level = tong cac cua so = valid_events
     std::uint64_t by_level = 0;
     for (std::uint64_t c : st.count_by_level) by_level += c;
     std::uint64_t by_window_code = 0;
@@ -150,13 +148,12 @@ std::vector<std::string> check_invariants(const Stats& st) {
     expect(by_window_total == st.valid_events, "I5: tong windows_total != valid_events");
     expect(by_window_code == st.valid_events, "I5: tong windows theo code != valid_events");
 
-    // I6
     expect(sum_map(st.count_by_user) + st.events_without_user == st.valid_events,
            "I6: tong count_by_user + events_without_user != valid_events");
     expect(sum_map(st.count_by_session) + st.events_without_session == st.valid_events,
            "I6: tong count_by_session + events_without_session != valid_events");
 
-    // I7: voi moi cua so, tong theo code = tong theo level (= windows_total[w])
+    // Moi cua so: tong theo code = tong theo level
     std::unordered_map<std::int64_t, std::uint64_t> code_per_w;
     for (const auto& kv : st.count_by_window_code) code_per_w[kv.first.w] += kv.second;
     for (const auto& kv : st.count_by_window_level) {

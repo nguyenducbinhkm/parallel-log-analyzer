@@ -1,8 +1,3 @@
-// loggen_core.hpp — bo sinh log tong hop (synthetic) co seed (tai lieu 06 §4, 14).
-//
-// Tach phan sinh du lieu (thu vien loggencore) khoi ham main (tools/loggen.cpp) de kiem thu don vi
-// goi truc tiep. Bo sinh KHONG dung ma cua logstat (parser, format_timestamp...) — tu cai dinh dang
-// rieng — de khi doi chieu ket qua logstat voi file meta, hai ben la hai cai dat doc lap.
 #pragma once
 
 #include <array>
@@ -40,7 +35,7 @@ struct GenParams {
     std::uint32_t msg_min = 10, msg_max = 60;
 };
 
-// So dem thuc te cua file vua sinh — "dap an" ghi vao file meta (06 §4.2).
+// So dem thuc te cua file vua sinh — "dap an" ghi vao file meta.
 struct GenResult {
     std::uint64_t bytes = 0, physical_lines = 0, blank_lines = 0, total_lines = 0;
     std::uint64_t valid_events = 0, malformed_lines = 0;
@@ -52,10 +47,10 @@ struct GenResult {
 // Sinh du lieu ra out. record_reasons = true -> dien GenResult::line_reasons (chi dung cho test).
 GenResult generate(const GenParams& p, std::ostream& out, bool record_reasons = false);
 
-// Noi dung file meta JSON (06 §4.2).
+// Noi dung file meta JSON.
 std::string meta_json(const GenParams& p, const GenResult& r, const std::string& command_line);
 
-// Phan tich tham so dong lenh 06 §4.1. Loi -> tra false, err chua thong bao (khong dau).
+// Phan tich tham so dong lenh Loi -> tra false, err chua thong bao (khong dau).
 bool parse_args(int argc, const char* const* argv, GenParams& p, std::string& err);
 
 // Ham phu (cong khai de kiem thu).

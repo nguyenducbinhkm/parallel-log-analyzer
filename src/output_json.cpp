@@ -1,5 +1,3 @@
-// output_json.cpp — noi dung summary.json (tai lieu 06 §6.3).
-// Tu ghep chuoi JSON (khong dung thu vien ngoai): cau truc co dinh, khong can doc JSON.
 #include <algorithm>
 #include <cstdio>
 
@@ -75,7 +73,6 @@ std::string summary_json(const RunInfo& run, const Stats& st, const ResultTables
     j += "  \"tool\": {\"name\": \"logstat\", \"version\": " + jstr(LOGSTAT_VERSION) +
          ", \"compile_flags\": " + jstr(LOGSTAT_COMPILE_FLAGS) + "},\n";
 
-    // --- run ---
     j += "  \"run\": {\n";
     j += "    \"input\": " + jstr(run.input) + ", \"input_bytes\": " + jnum(run.input_bytes) + ",\n";
     j += "    \"mode\": " + jstr(run.mode) + ", \"threads_requested\": " + std::to_string(run.threads_requested) +
@@ -86,7 +83,6 @@ std::string summary_json(const RunInfo& run, const Stats& st, const ResultTables
          ", \"merge\": " + jstr(run.merge) + ", \"slide_ms\": null\n";
     j += "  },\n";
 
-    // --- counts ---
     j += "  \"counts\": {\n";
     j += "    \"physical_lines\": " + jnum(st.physical_lines) + ", \"blank_lines\": " + jnum(st.blank_lines) +
          ", \"total_lines\": " + jnum(st.total_lines) + ",\n";
@@ -113,14 +109,12 @@ std::string summary_json(const RunInfo& run, const Stats& st, const ResultTables
     j += "    \"by_code\": " + jobject_sorted({st.count_by_code.begin(), st.count_by_code.end()}) + "\n";
     j += "  },\n";
 
-    // --- topk ---
     j += "  \"topk\": {\n";
     j += "    \"code\": " + jtopk(t.top_code) + ",\n";
     j += "    \"user\": " + jtopk(t.top_user) + ",\n";
     j += "    \"session\": " + jtopk(t.top_session) + "\n";
     j += "  },\n";
 
-    // --- windows: moi cua so mot phan tu, "by" theo window_by ---
     j += "  \"windows\": [";
     std::size_t row = 0;
     for (std::size_t w = 0; w < t.window_totals.size(); ++w) {
@@ -137,7 +131,6 @@ std::string summary_json(const RunInfo& run, const Stats& st, const ResultTables
     }
     j += t.window_totals.empty() ? "],\n" : "\n  ],\n";
 
-    // --- timing_ms ---
     const bool m = (timing != nullptr) && timing->measured;
     const TimingMs z;
     const TimingMs& tm = m ? *timing : z;

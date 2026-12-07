@@ -1,4 +1,3 @@
-// topk.cpp — top-k bang chep sang mang + partial_sort (tai lieu 07 §4.6, 10 §3 D9).
 #include <algorithm>
 
 #include "topk.hpp"
@@ -7,7 +6,7 @@ namespace logstat {
 
 bool better(const TopKEntry& a, const TopKEntry& b) noexcept {
     if (a.count != b.count) return a.count > b.count;
-    // string_view::compare so sanh nhu memcmp (theo byte) -> dung thu tu 06 §1.
+    // string_view::compare so sanh nhu memcmp (theo byte) -> dung thu tu
     return a.key < b.key;
 }
 

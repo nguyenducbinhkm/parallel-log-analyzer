@@ -1,4 +1,3 @@
-// io_input.cpp — doc file log vao Buffer (tai lieu 07 §4.2, 10 §4.1).
 #include <fstream>
 #include <ios>
 #include <utility>
@@ -8,7 +7,7 @@
 namespace logstat {
 
 Buffer::Buffer(std::vector<char> bytes) : bytes_(std::move(bytes)) {
-    // BOM UTF-8 chi duoc bo khi nam o byte 0 (06 §2.4).
+    // BOM UTF-8 chi duoc bo khi nam o byte 0.
     if (bytes_.size() >= 3 &&
         static_cast<unsigned char>(bytes_[0]) == 0xEF &&
         static_cast<unsigned char>(bytes_[1]) == 0xBB &&

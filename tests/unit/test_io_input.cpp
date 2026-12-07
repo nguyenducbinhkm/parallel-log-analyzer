@@ -1,4 +1,3 @@
-// Kiem thu doc file (io_input) va phan loai tung dong cua tests/data/sample.log (06 §8.2).
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -34,12 +33,12 @@ struct TempFile {
 
 TEST(io_doc_sample_dung_kich_thuoc) {
     const Buffer b = read_file(kSample);
-    CHECK_EQ(b.size(), std::size_t{1315});     // 06 §8.1
+    CHECK_EQ(b.size(), std::size_t{1315});
     CHECK_EQ(b.base(), std::size_t{0});        // khong BOM
 }
 
 TEST(io_phan_loai_tung_dong_sample) {
-    // Bang 06 §8.2: dong 7 trong; dong loi 9/13/14/18/19 voi ma va offset tuong ung.
+    // Bang: dong 7 trong; dong loi 9/13/14/18/19 voi ma va offset tuong ung.
     const Buffer b = read_file(kSample);
     const std::string_view buf = b.view();
     std::size_t pos = b.base();

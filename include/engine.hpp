@@ -1,8 +1,3 @@
-// engine.hpp — giao dien cac engine xu ly (tai lieu 12 §3, §6).
-//
-// File thuoc phan cua Binh theo bang phan cong. Sang tao truoc phan run_seq (chuc nang C7)
-// de chay duoc ban tuan tu; Binh bo sung run_par (va co the doi sang nhan Config) — giu nguyen
-// ngu nghia cua run_seq vi ban song song duoc so sanh voi no.
 #pragma once
 
 #include <cstddef>
@@ -13,7 +8,7 @@
 
 namespace logstat {
 
-// Ban tuan tu (baseline, tai lieu 10): xu ly toan bo [base, size) cua buffer trong MOT luong,
+// Ban tuan tu (baseline): xu ly toan bo [base, size) cua buffer trong MOT luong,
 // khong vao vung OpenMP nao. Ket qua la chuan de so voi ban song song.
 //   window_ms    : do dai cua so W (ms), > 0
 //   max_warnings : so canh bao malformed giu lai (--max-warnings)

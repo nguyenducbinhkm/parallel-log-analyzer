@@ -1,5 +1,3 @@
-// Kiem thu don vi cho top-k va cua so thoi gian (tai lieu 16 §3: U-T1, U-W1; 15 TC-F5, TC-F6).
-// Ket qua tren sample.log duoc so TUNG BYTE voi dap an tests/expected/ (chuc nang C2).
 #include <cstdint>
 #include <fstream>
 #include <sstream>
@@ -69,8 +67,6 @@ std::string keys(const TopKResult& r) {
 
 }  // namespace
 
-// ---------------- U-T1: top-k ----------------
-
 TEST(ut1_hoa_tai_vi_tri_k) {
     const CountMap m{{"W301", 2}, {"OK", 5}, {"E404", 2}, {"E500", 3}, {"D100", 1}};
     CHECK_EQ(keys(topk(m, 3)), std::string("OK:5 E500:3 E404:2 "));   // E404 truoc W301
@@ -105,8 +101,6 @@ TEST(ut1_sample_khop_dap_an) {
     CHECK_EQ(topk_csv(topk(st.count_by_session, 3)), read_text(kExpected + "/sample/topk_session.csv"));
 }
 
-// ---------------- format_timestamp ----------------
-
 TEST(uw_format_timestamp) {
     CHECK_EQ(format_timestamp(0), std::string("1970-01-01T00:00:00.000"));
     CHECK_EQ(format_timestamp(951827696789), std::string("2000-02-29T12:34:56.789"));
@@ -122,8 +116,6 @@ TEST(uw_format_timestamp) {
         CHECK_EQ(format_timestamp(v), std::string(s));
     }
 }
-
-// ---------------- U-W1: cua so ----------------
 
 TEST(uw1_sample_windows_theo_code_khop_dap_an) {
     const Stats st = sample_stats();
@@ -144,7 +136,7 @@ TEST(uw1_sample_windows_total_khop_dap_an) {
 }
 
 TEST(uw1_bien_cua_so_5_phut) {
-    // T08: 10:04:59.999 thuoc [10:00, 10:05); 10:05:00.000 thuoc [10:05, 10:10).
+    // 10:04:59.999 thuoc [10:00, 10:05); 10:05:00.000 thuoc [10:05, 10:10).
     Stats st;
     for (const char* t : {"2026-12-01T10:04:59.999", "2026-12-01T10:05:00.000"}) {
         Event e;

@@ -1,6 +1,3 @@
-// Kiem thu dau–cuoi ban tuan tu (tai lieu 16 I-01, I-20; 06 §8.7; 15 TC-F1, TC-F7, TC-F8).
-// Duong ong giong chuong trinh chinh (12 §5): read_file -> run_seq -> check_invariants ->
-// build_result_tables -> build_csv_files / warnings_text, roi so TUNG BYTE voi dap an C2.
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -74,7 +71,7 @@ TEST(seq_sample_window_level_khop_dap_an) {
 }
 
 TEST(seq_bien_the_crlf) {
-    // 06 §8.7: doi LF -> CRLF: moi CSV giong het, input 1335 byte, offset canh bao doi.
+    //: doi LF -> CRLF: moi CSV giong het, input 1335 byte, offset canh bao doi.
     std::string s = read_text(kData + "/sample.log");
     std::string crlf;
     for (char c : s) {
@@ -95,7 +92,7 @@ TEST(seq_bien_the_crlf) {
 
 TEST(seq_bien_the_khong_lf_cuoi) {
     std::string s = read_text(kData + "/sample.log");
-    s.pop_back();                                    // bo '\n' cuoi file (T02)
+    s.pop_back();                                    // bo '\n' cuoi file
     const TempFile f("logstat_seq_nolf.log", s);
     CHECK_EQ(compare_with_expected(f.path.string()), 0);
 }

@@ -1,14 +1,3 @@
-# gen_datasets.ps1 - sinh cac bo du lieu tong hop D1-D10 (tai lieu 14 muc 3-4) bang loggen.
-#
-# Cach dung (tu thu muc goc cua kho, sau khi build loggen):
-#   powershell -ExecutionPolicy Bypass -File scripts\gen_datasets.ps1            # tat ca
-#   powershell -ExecutionPolicy Bypass -File scripts\gen_datasets.ps1 -Only D1,D2,D3
-#   powershell -ExecutionPolicy Bypass -File scripts\gen_datasets.ps1 -Force     # sinh lai ca file da co
-#
-# - Danh sach bo du lieu duoi day la NGUON DUY NHAT: muon them bo moi thi them dong vao $Datasets.
-# - File da co va file meta ghi dung lenh sinh + phien ban loggen -> bo qua (khong sinh lai).
-# - Cuoi cung ghi lai data\README.md: ten file, lenh sinh, kich thuoc, SHA-256 (de chung minh tai lap).
-# - Thu muc data\ khong commit (tru README.md) - ai cung sinh lai duoc dung tung byte tu seed.
 param(
     [string[]]$Only = @(),
     [switch]$Force,
@@ -18,7 +7,7 @@ $ErrorActionPreference = "Stop"
 # Khi chay bang -File, "-Only D1,D2" den day la MOT chuoi -> tach theo dau phay.
 $Only = @($Only | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
 
-# Ma, ten file, tham so (tai lieu 14 muc 3.1-3.2). V1 dung phan phoi deu (uniform).
+# Ma, ten file, tham so. V1 dung phan phoi deu (uniform).
 $Datasets = @(
     @{ Id = "D1";  Name = "synthetic_1e4_uniform_seed42.log"; Args = "--lines 10000 --dist uniform --seed 42" },
     @{ Id = "D2";  Name = "synthetic_1e5_uniform_seed42.log"; Args = "--lines 100000 --dist uniform --seed 42" },
@@ -60,7 +49,7 @@ foreach ($d in $Datasets) {
     if ($LASTEXITCODE -ne 0) { throw "loggen loi (ma $LASTEXITCODE) khi sinh $out" }
 }
 
-# --- Ghi data\README.md tu cac file dang co ---
+# Ghi data\README.md tu cac file dang co
 $lines = @(
     "# Du lieu tong hop (synthetic)",
     "",

@@ -1,4 +1,3 @@
-// Kiem thu don vi cho parser (tai lieu 16 §3: U-P1, U-P2, U-P3).
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -36,8 +35,6 @@ std::vector<std::string> split_all(std::string_view buf) {
 }
 
 }  // namespace
-
-// ---------------- U-P1: parse_timestamp ----------------
 
 TEST(up1_timestamp_gia_tri_epoch) {
     // Gia tri tham chieu tinh bang thu vien datetime cua Python (doc lap voi ma C++).
@@ -84,8 +81,6 @@ TEST(up1_timestamp_sai_gia_tri_E02) {
     CHECK(ts_reason("2000-02-29T00:00:00") == Reason::Ok);                // 2000 nhuan
 }
 
-// ---------------- U-P2: parse_line ----------------
-
 TEST(up2_dong_hop_le_day_du) {
     Event ev;
     const Reason r = parse_line(
@@ -127,7 +122,7 @@ TEST(up2_user_session_vang_hoac_gach) {
 }
 
 TEST(up2_msg_chua_chuoi_giong_truong) {
-    // T14: noi dung msg khong duoc lam thay doi user/session that.
+    // noi dung msg khong duoc lam thay doi user/session that.
     Event ev;
     CHECK(parse_line("2026-12-01T10:02:10.010 INFO OK user=bob session=s02 "
                      "msg=\"user=eve session=s99 inside message\"", ev) == Reason::Ok);
@@ -188,14 +183,14 @@ TEST(up2_gioi_han_do_dai) {
     CHECK_EQ(l4096.size(), kMaxLineLength);
     CHECK_EQ(code_of(l4096), std::string("OK"));
     CHECK_EQ(code_of(l4096 + "x"), std::string("E10"));
-    // E10 duoc kiem tra truoc E11 (thu tu 06 §2.5).
+    // E10 duoc kiem tra truoc E11.
     CHECK_EQ(code_of(" " + l4096), std::string("E10"));
 }
 
 TEST(up2_ma_va_thong_diep_loi) {
     CHECK_EQ(std::string(reason_code(Reason::BadTsFormat)), std::string("E01"));
     CHECK_EQ(std::string(reason_code(Reason::LeadingWhitespace)), std::string("E11"));
-    // Thong diep phai khop dap an tests/expected/sample/stderr.txt (06 §8.6).
+    // Thong diep phai khop dap an tests/expected/sample/stderr.txt.
     CHECK_EQ(std::string(reason_message(Reason::BadTsFormat)), std::string("timestamp sai mau"));
     CHECK_EQ(std::string(reason_message(Reason::BadTsValue)), std::string("gia tri thoi gian khong hop le"));
     CHECK_EQ(std::string(reason_message(Reason::BadLevel)), std::string("level khong hop le"));
@@ -203,8 +198,6 @@ TEST(up2_ma_va_thong_diep_loi) {
     CHECK_EQ(std::string(reason_message(Reason::LeadingWhitespace)),
              std::string("dong bat dau bang khoang trang"));
 }
-
-// ---------------- U-P3: next_line, is_blank ----------------
 
 TEST(up3_next_line_lf_crlf_va_dong_cuoi) {
     const std::vector<std::string> a = split_all("a\nbb\r\nccc");    // tron LF / CRLF, cuoi khong LF
@@ -242,5 +235,5 @@ TEST(up3_is_blank) {
     CHECK(is_blank("   "));
     CHECK(is_blank(" \t \t"));
     CHECK(!is_blank(" x "));
-    CHECK(!is_blank("\r"));        // CR le khong phai khoang trang (06 §2.4)
+    CHECK(!is_blank("\r"));        // CR le khong phai khoang trang
 }

@@ -1,6 +1,3 @@
-// Kiem thu bo sinh log (tai lieu 16 §7: G-01, G-02, G-03; 15 TC-G1…G3; 14 §5).
-// Sinh vao bo nho (ostringstream) roi cho logstat (ban tuan tu) dem lai va doi chieu voi
-// "dap an" ma bo sinh tu ghi nhan (GenResult) — hai cai dat doc lap phai khop nhau.
 #include <cstdint>
 #include <sstream>
 #include <string>
@@ -36,7 +33,7 @@ std::string gen(const loggen::GenParams& p, loggen::GenResult* r = nullptr, bool
 
 Buffer to_buffer(const std::string& s) { return Buffer(std::vector<char>(s.begin(), s.end())); }
 
-// G-02: logstat dem lai phai bang dung so dem bo sinh ghi nhan.
+// logstat dem lai phai bang dung so dem bo sinh ghi nhan.
 int compare_counts(const loggen::GenParams& p) {
     loggen::GenResult r;
     const std::string text = gen(p, &r);
@@ -66,8 +63,6 @@ int compare_counts(const loggen::GenParams& p) {
 
 }  // namespace
 
-// ---------------- ham phu ----------------
-
 TEST(gen_ten_khoa) {
     CHECK_EQ(loggen::user_id(1), std::string("u000001"));
     CHECK_EQ(loggen::user_id(1000), std::string("u001000"));
@@ -80,7 +75,7 @@ TEST(gen_ten_khoa) {
 }
 
 TEST(gen_thoi_gian_doc_lap_khop_logstat) {
-    // Bo sinh co cach doi thoi gian rieng; doi chieu voi logstat (C3, C5) tren nhieu moc.
+    // Bo sinh co cach doi thoi gian rieng; doi chieu voi logstat tren nhieu moc.
     for (std::int64_t ms = 0; ms < 253402300800000LL; ms += 86400000LL * 997 + 12345) {
         const std::string s = loggen::format_ts(ms);
         if (s != format_timestamp(ms)) {
@@ -97,8 +92,6 @@ TEST(gen_thoi_gian_doc_lap_khop_logstat) {
     }
 }
 
-// ---------------- G-01: tai lap ----------------
-
 TEST(g01_cung_seed_giong_het) {
     loggen::GenParams p = small(3000);
     p.malformed_rate = 0.05;
@@ -108,8 +101,6 @@ TEST(g01_cung_seed_giong_het) {
     p.seed = 43;
     CHECK(gen(p) != a);                                      // doi seed -> doi du lieu
 }
-
-// ---------------- G-02: dem cua logstat = dap an cua bo sinh ----------------
 
 TEST(g02_mac_dinh_zipf_jitter) {
     loggen::GenParams p = small(20000);
@@ -151,8 +142,6 @@ TEST(g02_khong_dong_va_mot_dong) {
     CHECK_EQ(compare_counts(small(1)), 0);
 }
 
-// ---------------- G-03: dong loi dung loai da ghi ----------------
-
 TEST(g03_moi_dong_loi_dung_ma) {
     loggen::GenParams p = small(3000);
     p.malformed_rate = 1.0;
@@ -182,8 +171,6 @@ TEST(g03_moi_dong_loi_dung_ma) {
         if (!seen[static_cast<std::size_t>(k)]) testh::report_failure(__FILE__, __LINE__, "khong sinh ma loi E" + std::to_string(k));
     }
 }
-
-// ---------------- tinh chat du lieu ----------------
 
 TEST(gen_sorted_khong_giam) {
     loggen::GenParams p = small(5000);
@@ -235,8 +222,6 @@ TEST(gen_thieu_user_hai_dang) {
     while ((pos = text.find(" user=- ", pos)) != std::string::npos) { ++dash; ++pos; }
     CHECK(st.events_without_user > dash);                    // con lai la dang vang han truong
 }
-
-// ---------------- tham so dong lenh ----------------
 
 TEST(gen_tham_so) {
     loggen::GenParams p;

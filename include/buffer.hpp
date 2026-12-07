@@ -1,4 +1,3 @@
-// buffer.hpp — noi dung file log trong bo nho (tai lieu 09 §3.2, 10 §4.1).
 #pragma once
 
 #include <cstddef>
@@ -10,8 +9,8 @@
 namespace logstat {
 
 // Toan bo file doc mot lan vao mot vung nho lien tuc.
-// - base = 3 neu file bat dau bang BOM UTF-8 (EF BB BF), nguoc lai 0 (06 §2.4).
-//   Du lieu can xu ly la [base, size()).
+// - base = 3 neu file bat dau bang BOM UTF-8 (EF BB BF), nguoc lai 0.
+//   Du lieu can xu ly la [base, size).
 // - Chi doc sau khi tao xong -> nhieu luong doc chung khong can khoa.
 // - Khong cho sao chep (tranh vo tinh nhan doi file lon, va tranh string_view tro nham
 //   ban sao). Cho phep di chuyen: di chuyen vector giu nguyen vung nho, nen cac
@@ -29,7 +28,7 @@ public:
     std::size_t size() const noexcept { return bytes_.size(); }
     std::size_t base() const noexcept { return base_; }
 
-    // Toan bo buffer (ke ca BOM) — offset trong canh bao tinh theo view nay (06 §2.6).
+    // Toan bo buffer (ke ca BOM) — offset trong canh bao tinh theo view nay.
     std::string_view view() const noexcept {
         return std::string_view(bytes_.data(), bytes_.size());
     }
@@ -39,7 +38,7 @@ private:
     std::size_t base_ = 0;
 };
 
-// Loi mo/doc file input -> chuong trinh chinh doi thanh exit code 3 (06 §3.4).
+// Loi mo/doc file input -> chuong trinh chinh doi thanh exit code 3.
 class InputError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;

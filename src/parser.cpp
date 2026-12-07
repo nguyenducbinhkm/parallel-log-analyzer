@@ -1,4 +1,3 @@
-// parser.cpp — tach dong va parse dong log (tai lieu 06 §2.2–2.6, 07 §4.3–4.4, 10 §4.2–4.3).
 #include <cstring>
 
 #include "parser.hpp"
@@ -134,7 +133,6 @@ std::int64_t days_since_epoch(int year, int month, int day) noexcept {
 }
 
 Reason parse_timestamp(std::string_view t, std::int64_t& ts_ms) noexcept {
-    // --- Kiem tra MAU (E01): "YYYY-MM-DDTHH:MM:SS" (19) hoac them ".mmm" (23) ---
     if (t.size() != 19 && t.size() != 23) return Reason::BadTsFormat;
     if (t[4] != '-' || t[7] != '-' || t[10] != 'T' || t[13] != ':' || t[16] != ':') {
         return Reason::BadTsFormat;
@@ -147,12 +145,10 @@ Reason parse_timestamp(std::string_view t, std::int64_t& ts_ms) noexcept {
     if (t.size() == 23) {
         if (t[19] != '.' || !read_digits(t, 20, 3, ms)) return Reason::BadTsFormat;
     }
-    // --- Kiem tra GIA TRI (E02) ---
     if (y < 1970) return Reason::BadTsValue;
     if (mo < 1 || mo > 12) return Reason::BadTsValue;
     if (d < 1 || d > days_in_month(y, mo)) return Reason::BadTsValue;
     if (h > 23 || mi > 59 || s > 59) return Reason::BadTsValue;   // khong nhan giay nhuan 60
-    // --- Doi sang mili-giay UTC ---
     const std::int64_t days = days_since_epoch(y, mo, d);
     ts_ms = (((days * 24 + h) * 60 + mi) * 60 + s) * 1000 + ms;
     return Reason::Ok;
@@ -171,7 +167,7 @@ bool parse_level(std::string_view t, Level& level) noexcept {
 }
 
 Reason parse_line(std::string_view line, Event& ev) noexcept {
-    // Thu tu kiem tra co dinh theo 06 §2.5.
+    // Thu tu kiem tra co dinh theo
     if (line.size() > kMaxLineLength) return Reason::LineTooLong;          // E10
     if (!line.empty() && is_ws(line[0])) return Reason::LeadingWhitespace; // E11
 

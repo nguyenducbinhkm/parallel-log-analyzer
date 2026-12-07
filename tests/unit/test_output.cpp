@@ -1,5 +1,3 @@
-// Kiem thu xuat ket qua (tai lieu 15 TC-F1, TC-F7, TC-F8; 16 I-01): moi file CSV va stderr dung
-// tren sample.log duoc so TUNG BYTE voi dap an tests/expected/ (chuc nang C2).
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
@@ -91,7 +89,7 @@ TEST(out_csv_rong_chi_co_header) {
     const Stats empty;
     const ResultTables t = build_result_tables(empty, 3, kMinute, WindowBy::Code);
     const CsvFiles files = build_csv_files(empty, t);
-    for (const auto& f : files) CHECK_EQ(count_char(f.second, '\n'), std::size_t{1});   // 06 §6.1
+    for (const auto& f : files) CHECK_EQ(count_char(f.second, '\n'), std::size_t{1});
 }
 
 TEST(out_hash_fnv1a) {
@@ -206,7 +204,7 @@ TEST(out_summary_text_nhieu_cua_so) {
 
 TEST(out_bench_header_va_dong) {
     const std::string h = bench_header();
-    CHECK_EQ(count_char(h, ','), std::size_t{32});          // 33 cot (06 §7.1)
+    CHECK_EQ(count_char(h, ','), std::size_t{32});          // 33 cot
     TimingMs tm;
     BenchRowInfo b;
     b.run_id = "r1";

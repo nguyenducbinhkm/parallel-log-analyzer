@@ -1,5 +1,3 @@
-// windows.cpp — chuyen bang dem cua so thanh danh sach da sap va dinh dang thoi diem
-// (tai lieu 06 §5.5, §6.1–6.2; 07 §4.7; 10 §4.8).
 #include <algorithm>
 #include <cstdio>
 

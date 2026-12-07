@@ -1,4 +1,3 @@
-// Kiem thu don vi cho loi thong ke (tai lieu 16 §3: U-S1, U-S2; 15 TC-F4).
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -63,8 +62,6 @@ std::uint64_t window_total(const Stats& st, std::int64_t w) {
 
 }  // namespace
 
-// ---------------- floor_div, add_warning ----------------
-
 TEST(us_floor_div) {
     CHECK_EQ(floor_div(0, 60000), std::int64_t{0});
     CHECK_EQ(floor_div(59999, 60000), std::int64_t{0});
@@ -87,8 +84,6 @@ TEST(us_add_warning_giu_offset_nho_nhat) {
     add_warning(none, 5, Reason::BadLevel);
     CHECK(none.warnings.empty());
 }
-
-// ---------------- U-S1: update_counts ----------------
 
 TEST(us1_update_counts_mot_su_kien) {
     Stats st;
@@ -126,8 +121,6 @@ TEST(us1_bien_cua_so) {
     CHECK_EQ(window_total(st, w10), std::uint64_t{1});
     CHECK_EQ(window_total(st, w10 + 1), std::uint64_t{1});
 }
-
-// ---------------- process_buffer tren tests/data/sample.log (06 §8.3, §8.5) ----------------
 
 TEST(us_process_buffer_sample) {
     const Buffer b = read_file(kSample);
@@ -176,8 +169,6 @@ TEST(us_process_buffer_sample) {
     CHECK(errs.empty());
     for (const auto& e : errs) std::printf("    %s\n", e.c_str());
 }
-
-// ---------------- U-S2: merge_stats ----------------
 
 TEST(us2_chia_2_chunk_moi_diem_roi_gop_bang_ca_file) {
     // Mo phong ban song song: chia tai MOI dau dong, xu ly rieng, gop lai -> phai bang ca file.
@@ -234,16 +225,14 @@ TEST(us2_chunk_rong_va_dong_vat_qua_bien) {
     CHECK_EQ(first.valid_events, std::uint64_t{1});
 }
 
-// ---------------- check_invariants phat hien sai ----------------
-
 TEST(us_check_invariants_bat_duoc_sai) {
     const Buffer b = read_file(kSample);
     Stats st = run_whole(b);
     CHECK(check_invariants(st).empty());
     st.total_lines += 1;                         // lam hong co chu dich
     const auto errs = check_invariants(st);
-    CHECK(errs.size() >= 2);                     // I1 va I2 deu sai
+    CHECK(errs.size() >= 2);
     Stats st2 = run_whole(b);
     st2.count_by_code["E500"] += 1;
-    CHECK(!check_invariants(st2).empty());       // I5 sai
+    CHECK(!check_invariants(st2).empty());
 }

@@ -1,8 +1,3 @@
-// main.cpp cua unit_tests: chay moi ca da dang ky bang TEST(...), in bang ket qua.
-// Tham so tuy chon: mot chuoi con -> chi chay cac ca co ten chua chuoi do.
-//   unit_tests            chay tat ca
-//   unit_tests parse      chi chay cac ca co "parse" trong ten
-// Ma thoat: 0 neu moi ca dat, 1 neu co ca that bai.
 #include <cstdio>
 #include <cstring>
 #include <exception>

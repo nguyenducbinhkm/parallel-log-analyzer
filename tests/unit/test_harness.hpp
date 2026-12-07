@@ -1,15 +1,3 @@
-// test_harness.hpp: bo kiem thu don vi toi gian, tu viet (khong phu thuoc thu vien ngoai).
-//
-// Cach dung trong mot file tests/unit/test_<ten>.cpp:
-//
-//   #include "test_harness.hpp"
-//   TEST(ten_ca_kiem_thu) {
-//       CHECK(dieu_kien);
-//       CHECK_EQ(gia_tri_thuc_te, gia_tri_mong_doi);
-//   }
-//
-// Moi TEST tu dang ky vao danh sach luc khoi dong chuong trinh; tests/unit/main.cpp
-// chay het, in ket qua va tra ma thoat khac 0 neu co ca that bai.
 #pragma once
 
 #include <cstdio>

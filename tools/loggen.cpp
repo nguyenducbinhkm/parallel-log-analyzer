@@ -1,6 +1,3 @@
-// loggen — chuong trinh sinh log tong hop (tai lieu 06 §4). Phan sinh nam o loggen_core.cpp.
-//   loggen --out data/x.log [--lines N | --size-mb M] [--seed S] [...]
-// Ma thoat: 0 thanh cong, 2 loi tham so, 4 khong ghi duoc file.
 #include <cstdio>
 #include <fstream>
 #include <string>

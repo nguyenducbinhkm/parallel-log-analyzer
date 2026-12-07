@@ -1,4 +1,3 @@
-// output_csv.cpp — bang ket qua, noi dung CSV, ghi file va hash dau ra (tai lieu 06 §6.1–6.2, §7.1).
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -47,7 +46,7 @@ std::string csv_counts(const char* key_header, const CountMap& counts) {
 }
 
 std::string csv_levels(const Stats& st) {
-    // Thu tu byte cua ten level: DEBUG, ERROR, FATAL, INFO, WARN (06 §6.2). Bo level dem 0.
+    // Thu tu byte cua ten level: DEBUG, ERROR, FATAL, INFO, WARN. Bo level dem 0.
     static constexpr Level kByName[kLevelCount] = {Level::Debug, Level::Error, Level::Fatal,
                                                    Level::Info, Level::Warn};
     std::string s = "level,count\n";
@@ -110,7 +109,7 @@ CsvFiles build_csv_files(const Stats& st, const ResultTables& t) {
 }
 
 void write_text_file(const std::string& path, const std::string& content) {
-    // Nhi phan: tren Windows khong tu doi '\n' thanh "\r\n" (06 §6.1).
+    // Nhi phan: tren Windows khong tu doi '\n' thanh "\r\n".
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) throw OutputError("khong ghi duoc file: " + path);
     out.write(content.data(), static_cast<std::streamsize>(content.size()));

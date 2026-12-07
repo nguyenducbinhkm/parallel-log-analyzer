@@ -1,4 +1,3 @@
-// report.cpp — canh bao malformed, bang tom tat console, dong benchmark (tai lieu 06 §2.6, §6.4, §7.1).
 #include <cstdio>
 #include <fstream>
 
@@ -79,7 +78,7 @@ std::string summary_text(const RunInfo& run, const Stats& st, const ResultTables
         s += ", tu " + format_timestamp(w.front().start_ms) + " den " + format_timestamp(w.back().end_ms);
     }
     s += "\n";
-    constexpr std::size_t kShow = 10;                 // in toi da 10 cua so dau (06 §6.4)
+    constexpr std::size_t kShow = 10;                 // in toi da 10 cua so dau
     for (std::size_t i = 0; i < w.size() && i < kShow; ++i) {
         s += "  " + format_timestamp(w[i].start_ms) + "  " + std::to_string(w[i].count) + "\n";
     }

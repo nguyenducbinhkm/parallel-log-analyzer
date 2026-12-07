@@ -1,6 +1,3 @@
-// omp_check: kiem tra moi truong OpenMP truoc khi build va do logstat.
-// In phien ban OpenMP, so luong toi da, so lo xu ly va thu tao nhom luong.
-// Ma thoat: 0 = nhom luong tao du so luong mong doi, 1 = khong du / khong co OpenMP.
 #include <cstdio>
 #include <vector>
 

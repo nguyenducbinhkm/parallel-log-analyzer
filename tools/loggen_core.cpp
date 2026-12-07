@@ -1,11 +1,3 @@
-// loggen_core.cpp — bo sinh log tong hop co seed (tai lieu 06 §4.1–4.3, 14 §1, §4).
-//
-// Tinh tai lap (06 §4.3): cung tham so + seed + phien ban -> file giong het tung byte.
-//  - Bo sinh so ngau nhien: std::mt19937_64 (chuan C++ quy dinh chinh xac day so).
-//  - KHONG dung std::uniform_*_distribution (chuan khong quy dinh thuat toan -> khac trinh bien dich
-//    co the ra so khac). Tu cai: so thuc [0,1) = (x >> 11) * 2^-53; so nguyen [0,n) bang loai bo.
-//  - Zipf: bang ham phan phoi tich luy (CDF) tinh san + tim kiem nhi phan.
-//  - Chay don luong, thu tu goi bo sinh so co dinh.
 #include "loggen_core.hpp"
 
 #include <algorithm>
@@ -198,7 +190,7 @@ GenResult generate(const GenParams& p, std::ostream& out, bool record_reasons) {
     std::uint32_t wsum = 0;
     for (auto w : p.level_weights) wsum += w;
 
-    // Danh sach loai loi duoc sinh (06 §4.1): E01..E09, E11; E10 chi khi --long-lines.
+    // Danh sach loai loi duoc sinh: E01..E09, E11; E10 chi khi --long-lines.
     std::vector<int> kinds = {1, 2, 3, 4, 5, 6, 7, 8, 9, 11};
     if (p.long_lines) kinds.push_back(10);
 
@@ -234,7 +226,6 @@ GenResult generate(const GenParams& p, std::ostream& out, bool record_reasons) {
         }
         ++res.total_lines;
 
-        // --- thoi diem ---
         std::int64_t ts;
         const std::int64_t last = p.start_ms + p.duration_ms - 1;
         const std::uint64_t idx = std::min(i, n_est - 1);
@@ -248,7 +239,6 @@ GenResult generate(const GenParams& p, std::ostream& out, bool record_reasons) {
             ts = p.start_ms + static_cast<std::int64_t>(rng.below(static_cast<std::uint64_t>(p.duration_ms)));
         }
 
-        // --- level, code, user, session, msg ---
         std::uint64_t lw = rng.below(wsum);
         int lv = 0;
         while (lw >= p.level_weights[static_cast<std::size_t>(lv)]) {

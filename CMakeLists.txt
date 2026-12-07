@@ -5,9 +5,7 @@ project(parallel_log_analyzer
         DESCRIPTION "Xu ly va thong ke log he thong (C++17 + OpenMP)"
         LANGUAGES CXX)
 
-# ---------------------------------------------------------------------------
 # Chuan C++ va che do build
-# ---------------------------------------------------------------------------
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)            # -std=c++17, khong phai -std=gnu++17
@@ -17,16 +15,14 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Release | Debug" FORCE)
 endif()
 
-# Ghi de co mac dinh cua CMake de khop dung co da chot (tai lieu 05 §4)
+# Ghi de co mac dinh cua CMake de khop dung co da chot
 set(CMAKE_CXX_FLAGS_RELEASE "-O3")
 set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g")
 
-# ---------------------------------------------------------------------------
 # Tuy chon
-# ---------------------------------------------------------------------------
 option(LOGSTAT_NATIVE      "Bat -march=native (V2, chi do tren may da build)" OFF)
 option(LOGSTAT_BUILD_CLI   "Build logstat (can src/main.cpp, cli.cpp, engine_*.cpp)" OFF)
-option(LOGSTAT_BUILD_LOGGEN "Build loggen (bo sinh log, C9)" ON)
+option(LOGSTAT_BUILD_LOGGEN "Build loggen (bo sinh log)" ON)
 set(LOGSTAT_SANITIZE "none" CACHE STRING "Sanitizer cho build Debug: none | address | thread")
 set_property(CACHE LOGSTAT_SANITIZE PROPERTY STRINGS none address thread)
 
@@ -46,7 +42,7 @@ elseif(LOGSTAT_SANITIZE STREQUAL "thread")
   add_link_options(-fsanitize=thread)
 endif()
 
-# Chuoi co bien dich thuc te, chuong trinh ghi vao summary.json / file benchmark (06 §7.1)
+# Chuoi co bien dich thuc te, chuong trinh ghi vao summary.json / file benchmark
 string(TOUPPER "${CMAKE_BUILD_TYPE}" _cfg)
 set(LOGSTAT_COMPILE_FLAGS "-std=c++17 ${CMAKE_CXX_FLAGS_${_cfg}} ${OpenMP_CXX_FLAGS}")
 if(LOGSTAT_NATIVE AND _cfg STREQUAL "RELEASE")
@@ -57,9 +53,7 @@ if(NOT LOGSTAT_SANITIZE STREQUAL "none")
 endif()
 message(STATUS "LOGSTAT_COMPILE_FLAGS = ${LOGSTAT_COMPILE_FLAGS}")
 
-# ---------------------------------------------------------------------------
-# logcore: thu vien dung chung cho tuan tu va song song (plan_v1 §9)
-# ---------------------------------------------------------------------------
+# logcore: thu vien dung chung cho tuan tu va song song
 add_library(logcore STATIC
   src/io_input.cpp
   src/parser.cpp
@@ -71,7 +65,7 @@ add_library(logcore STATIC
   src/output_json.cpp
   src/report.cpp
   src/timer.cpp
-  src/engine_seq.cpp     # ban tuan tu (khong OpenMP) — dua vao logcore de kiem thu don vi duoc (C7)
+  src/engine_seq.cpp     # ban tuan tu (khong OpenMP) — dua vao logcore de kiem thu don vi duoc
 )
 target_include_directories(logcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(logcore PUBLIC OpenMP::OpenMP_CXX)
@@ -79,9 +73,7 @@ target_compile_definitions(logcore PUBLIC
   LOGSTAT_VERSION="${PROJECT_VERSION}"
   LOGSTAT_COMPILE_FLAGS="${LOGSTAT_COMPILE_FLAGS}")
 
-# ---------------------------------------------------------------------------
 # Chuong trinh
-# ---------------------------------------------------------------------------
 add_executable(omp_check tools/omp_check.cpp)
 target_link_libraries(omp_check PRIVATE OpenMP::OpenMP_CXX)
 
@@ -94,7 +86,7 @@ if(LOGSTAT_BUILD_CLI)
   target_link_libraries(logstat PRIVATE logcore)
 endif()
 
-# Bo sinh log (C9): phan sinh la thu vien rieng, KHONG phu thuoc logcore (doc lap voi logstat)
+# Bo sinh log: phan sinh la thu vien rieng, KHONG phu thuoc logcore (doc lap voi logstat)
 add_library(loggencore STATIC tools/loggen_core.cpp)
 target_include_directories(loggencore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 if(LOGSTAT_BUILD_LOGGEN)
@@ -102,9 +94,7 @@ if(LOGSTAT_BUILD_LOGGEN)
   target_link_libraries(loggen PRIVATE loggencore)
 endif()
 
-# ---------------------------------------------------------------------------
 # Kiem thu don vi: moi file tests/unit/test_*.cpp tu dong duoc dua vao
-# ---------------------------------------------------------------------------
 enable_testing()
 file(GLOB LOGSTAT_UNIT_TEST_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/test_*.cpp)

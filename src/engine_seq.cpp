@@ -1,4 +1,3 @@
-// engine_seq.cpp — engine tuan tu (tai lieu 10 §1–2, §4.5; 12 §3, §5 buoc 4).
 #include "engine.hpp"
 
 namespace logstat {
