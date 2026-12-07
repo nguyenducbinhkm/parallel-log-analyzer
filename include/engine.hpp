@@ -11,14 +11,18 @@ namespace logstat {
 struct Config;
 struct PhaseTimes;
 
-// Ban tuan tu (baseline): xu ly toan bo [base, size) cua buffer trong MOT luong,
-// khong vao vung OpenMP nao. Ket qua la chuan de so voi ban song song.
-//   window_ms    : do dai cua so W (ms), > 0
-//   max_warnings : so canh bao malformed giu lai (--max-warnings)
+// Ban tuan tu: xu ly toan bo [base, size) trong mot luong, khong vao vung OpenMP.
+// Ket qua la chuan de so voi ban song song.
 Stats run_seq(const Buffer& buf, std::int64_t window_ms, std::size_t max_warnings);
 
-// Cau hinh cho 2 chuong trinh tuan tu va song song
-Stats run_seq(const Buffer& buf, const Config& cfg, PhaseTimes& times);
-Stats run_par(const Buffer& buf, const Config& cfg, PhaseTimes& times);
+// Thong tin thuc te cua lan chay song song.
+struct ParInfo {
+    int           threads_used = 0;
+    std::uint64_t chunks = 0;
+};
+
+// Ban song song: chia chunk theo dau dong, moi luong dem vao Stats rieng, gop tuan tu sau barrier.
+// Ghi thoi gian vao times.parse_count_seconds va times.merge_seconds.
+Stats run_par(const Buffer& buf, const Config& cfg, PhaseTimes& times, ParInfo& info);
 
 }  // namespace logstat

@@ -1,13 +1,11 @@
-# đối chiếu giữa 2 chương trình song song và tuần tư 
+"""So sanh dau ra CSV cua hai lan chay (thuong la seq va par): phai giong het tung byte.
+
+Cach dung: python scripts/compare.py <thu muc seq> <thu muc par>
+Ma thoat: 0 giong het, 1 khac hoac khong co file CSV nao.
+"""
 import argparse
-import csv
 import sys
 from pathlib import Path
-
-
-def read_csv(path: Path):
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.reader(stream))
 
 
 def main():
@@ -16,19 +14,21 @@ def main():
     parser.add_argument("parallel", type=Path)
     args = parser.parse_args()
 
-    seq = {path.name: path for path in args.sequential.glob("*.csv")}
-    par = {path.name: path for path in args.parallel.glob("*.csv")}
+    seq = {p.name: p for p in args.sequential.glob("*.csv")}
+    par = {p.name: p for p in args.parallel.glob("*.csv")}
 
-    if seq.keys() != par.keys():
-        print("CSV output sets differ", file=sys.stderr)
+    if not seq:
+        print(f"Khong co file CSV trong {args.sequential}", file=sys.stderr)
         return 1
-
+    if seq.keys() != par.keys():
+        print(f"Tap file khac nhau: {sorted(seq.keys() ^ par.keys())}", file=sys.stderr)
+        return 1
     for name in sorted(seq):
-        if read_csv(seq[name]) != read_csv(par[name]):
-            print(f"Mismatch: {name}", file=sys.stderr)
+        if seq[name].read_bytes() != par[name].read_bytes():
+            print(f"Khac: {name}", file=sys.stderr)
             return 1
 
-    print("Sequential and parallel CSV outputs match")
+    print(f"Giong het {len(seq)} file CSV")
     return 0
 
 

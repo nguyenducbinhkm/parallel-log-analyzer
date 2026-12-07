@@ -21,10 +21,21 @@ set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g")
 
 # Tuy chon
 option(LOGSTAT_NATIVE      "Bat -march=native (V2, chi do tren may da build)" OFF)
-option(LOGSTAT_BUILD_CLI   "Build logstat (can src/main.cpp, cli.cpp, engine_*.cpp)" ON)
+option(LOGSTAT_BUILD_CLI   "Build chuong trinh logstat" ON)
 option(LOGSTAT_BUILD_LOGGEN "Build loggen (bo sinh log)" ON)
 set(LOGSTAT_SANITIZE "none" CACHE STRING "Sanitizer cho build Debug: none | address | thread")
 set_property(CACHE LOGSTAT_SANITIZE PROPERTY STRINGS none address thread)
+
+# MinGW: lien ket tinh libstdc++/libgomp de .exe khong nap nham DLL cu hon
+# nam truoc trong PATH (Git, iverilog...) -> loi 0xC0000139.
+option(LOGSTAT_STATIC_RUNTIME "Lien ket tinh thu vien C++/OpenMP (MinGW)" ON)
+if(MINGW AND LOGSTAT_STATIC_RUNTIME AND LOGSTAT_SANITIZE STREQUAL "none")
+  add_link_options(-static)
+  find_library(LOGSTAT_GOMP_STATIC NAMES libgomp.a)
+  if(LOGSTAT_GOMP_STATIC)
+    set(OpenMP_gomp_LIBRARY "${LOGSTAT_GOMP_STATIC}" CACHE FILEPATH "" FORCE)
+  endif()
+endif()
 
 find_package(OpenMP REQUIRED)
 
@@ -65,7 +76,9 @@ add_library(logcore STATIC
   src/output_json.cpp
   src/report.cpp
   src/timer.cpp
-  src/engine_seq.cpp     # ban tuan tu (khong OpenMP) — dua vao logcore de kiem thu don vi duoc
+  src/engine_seq.cpp
+  src/engine_par.cpp
+  src/cli.cpp
 )
 target_include_directories(logcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(logcore PUBLIC OpenMP::OpenMP_CXX)
@@ -78,11 +91,7 @@ add_executable(omp_check tools/omp_check.cpp)
 target_link_libraries(omp_check PRIVATE OpenMP::OpenMP_CXX)
 
 if(LOGSTAT_BUILD_CLI)
-  add_executable(logstat
-    src/main.cpp
-    src/cli.cpp
-    src/engine_par.cpp
-  )
+  add_executable(logstat src/main.cpp)
   target_link_libraries(logstat PRIVATE logcore)
 endif()
 
@@ -104,3 +113,10 @@ target_link_libraries(unit_tests PRIVATE logcore loggencore)
 target_compile_definitions(unit_tests PRIVATE
   LOGSTAT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
 add_test(NAME unit_tests COMMAND unit_tests)
+
+# Kiem thu dau-cuoi chuong trinh logstat voi dap an (can Python 3)
+find_package(Python3 COMPONENTS Interpreter)
+if(LOGSTAT_BUILD_CLI AND Python3_Interpreter_FOUND)
+  add_test(NAME cli_e2e
+           COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.py --exe $<TARGET_FILE:logstat>)
+endif()
