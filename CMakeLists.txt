@@ -21,7 +21,7 @@ set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g")
 
 # Tuy chon
 option(LOGSTAT_NATIVE      "Bat -march=native (V2, chi do tren may da build)" OFF)
-option(LOGSTAT_BUILD_CLI   "Build logstat (can src/main.cpp, cli.cpp, engine_*.cpp)" OFF)
+option(LOGSTAT_BUILD_CLI   "Build logstat (can src/main.cpp, cli.cpp, engine_*.cpp)" ON)
 option(LOGSTAT_BUILD_LOGGEN "Build loggen (bo sinh log)" ON)
 set(LOGSTAT_SANITIZE "none" CACHE STRING "Sanitizer cho build Debug: none | address | thread")
 set_property(CACHE LOGSTAT_SANITIZE PROPERTY STRINGS none address thread)

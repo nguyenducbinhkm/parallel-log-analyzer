@@ -12,10 +12,12 @@ int main() {
 #else
     const int max_threads = omp_get_max_threads();
     const int num_procs   = omp_get_num_procs();
+    const double tick     = omp_get_wtick();
 
     std::printf("_OPENMP            = %d\n", _OPENMP);
     std::printf("omp_get_num_procs  = %d\n", num_procs);
     std::printf("omp_get_max_threads= %d\n", max_threads);
+    std::printf("omp_get_wtick      = %.9g\n", tick);
 
     // Moi luong ghi vao o rieng cua minh -> khong co ghi chung, khong can khoa.
     std::vector<int> seen(static_cast<std::size_t>(max_threads), 0);
@@ -24,7 +26,7 @@ int main() {
 #pragma omp parallel default(none) shared(seen, team_size)
     {
         const int tid = omp_get_thread_num();
-        if (tid < static_cast<int>(seen.size())) {
+        if (tid >= 0 && tid < static_cast<int>(seen.size())) {
             seen[static_cast<std::size_t>(tid)] = 1;
         }
 #pragma omp single
