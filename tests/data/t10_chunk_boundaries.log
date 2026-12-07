@@ -1,0 +1,12 @@
+2026-12-01T08:00:00.000 INFO OK
+2026-12-01T08:00:01.000 ERROR E500 user=u1 session=s1 msg="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+2026-12-01T08:00:02.000 WARN W301 user=u2
+2026-12-01T08:00:03.000 INFO OK user=u1 session=s1 msg="yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  
+2026-12-01T08:00:04.000 ERROR E404
+bad line
+2026-12-01T08:00:05.000 INFO OK user=u3 session=s2
+2026-12-01T08:00:06.000 FATAL E900 user=u1 msg="z"
+2026-12-01T08:00:07.000 INFO OK
+2026-12-01T08:00:08.000 DEBUG D100 user=u2 session=s2

@@ -1,0 +1,6 @@
+# Tham so chay cho ca t02_one_line_no_eol (tai lieu 02 §7.2)
+input=tests/data/t02_one_line_no_eol.log
+k=3
+window=1m
+window-by=code
+max-warnings=10

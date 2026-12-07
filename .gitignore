@@ -66,3 +66,14 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+!tests/data/*.log
+
+# --- Du an parallel-log-analyzer ---
+# Du lieu lon sinh bang loggen: khong commit (tai tao duoc tu seed), tru README
+/data/*
+!/data/README.md
+# Thu muc output mac dinh cua logstat (--out-dir out)
+/out/
+# Moi truong Python
+.venv/
+__pycache__/

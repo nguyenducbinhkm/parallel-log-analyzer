@@ -1,0 +1,6 @@
+# Tham so chay cho ca t14_msg_tricky (tai lieu 02 §7.2)
+input=tests/data/t14_msg_tricky.log
+k=3
+window=1m
+window-by=code
+max-warnings=10

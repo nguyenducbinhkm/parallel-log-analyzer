@@ -1,0 +1,5 @@
+canh bao: dong sai dinh dang tai byte offset 535 (E01: timestamp sai mau)
+canh bao: dong sai dinh dang tai byte offset 842 (E11: dong bat dau bang khoang trang)
+canh bao: dong sai dinh dang tai byte offset 882 (E04: level khong hop le)
+canh bao: dong sai dinh dang tai byte offset 1162 (E05: thieu code)
+canh bao: dong sai dinh dang tai byte offset 1192 (E02: gia tri thoi gian khong hop le)

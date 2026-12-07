@@ -1,0 +1,7 @@
+2026-12-01T08:00:00.000 INFO OK user=u1 session=s1 msg="hello world  with   spaces"
+2026-12-01T08:00:01.000 INFO OK user=u2 session=s2 msg="say \"hi\" user=evil session=evil"
+2026-12-01T08:00:02.000 ERROR E500 user=u3 msg="tab	inside and trailing   "   
+2026-12-01T08:00:03.000 WARN W301 user=u1 session=s1 msg="no closing quote
+2026-12-01T08:00:04.000 INFO OK user=u4 msg="loi tieng Viet: lỗi kết nối"
+2026-12-01T08:00:05.000 INFO OK user=u1 msg=noquote
+2026-12-01T08:00:06.000 INFO OK msg="user=x"

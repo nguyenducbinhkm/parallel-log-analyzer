@@ -1,0 +1,20 @@
+2026-12-01T10:00:05.120 INFO OK user=alice session=s01 msg="Login success"
+2026-12-01T10:00:17.004 ERROR E500 user=bob session=s02 msg="Database timeout"
+2026-12-01T10:00:59.999 WARN W301 user=- session=- msg="Disk usage 85%"
+2026-12-01T10:01:00.000 ERROR E500 user=alice session=s01 msg="Query failed"
+2026-12-01T10:01:12.500 INFO OK user=carol session=s03 msg="Login success"
+2026-12-01T10:01:30.250 ERROR E404 user=bob session=s02 msg="Not found: /api/v1/item"
+
+2026-12-01T10:01:45 DEBUG D100 user=dave session=s04 msg="cache miss"
+2026-12-01 10:02:03.000 ERROR E500 user=bob session=s02 msg="bad timestamp"
+2026-12-01T10:02:10.010 FATAL E900 user=alice session=s05 msg="Out of memory"
+2026-12-01T10:02:10.010 INFO OK user=bob session=s02 msg="user=eve session=s99 inside message"
+2026-12-01T10:02:59.999 ERROR E404 user=carol session=s03
+    at com.example.Db.query(Db.java:42)
+2026-12-01T10:03:00.000 Error E500 user=bob session=s02 msg="lowercase level"
+2026-12-01T10:00:40.000 ERROR E500 user=dave session=s04 msg="late arrival"
+2026-12-01T10:03:05.000 INFO OK msg="health check"
+2026-12-01T10:03:20.300 WARN W301 user=alice session=- msg="Slow response"
+2026-12-01T10:03:30.000 ERROR
+2026-13-01T10:03:40.000 INFO OK user=alice session=s01
+2026-12-01T10:05:10.000 INFO OK user=carol session=s03 msg="Logout"

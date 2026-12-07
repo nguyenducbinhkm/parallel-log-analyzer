@@ -1,0 +1,6 @@
+# Tham so chay cho ca t07_k1 (tai lieu 02 §7.2)
+input=tests/data/t07_k_param.log
+k=1
+window=1m
+window-by=code
+max-warnings=10
