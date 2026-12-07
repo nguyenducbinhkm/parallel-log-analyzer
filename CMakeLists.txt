@@ -71,6 +71,7 @@ add_library(logcore STATIC
   src/output_json.cpp
   src/report.cpp
   src/timer.cpp
+  src/engine_seq.cpp     # ban tuan tu (khong OpenMP) — dua vao logcore de kiem thu don vi duoc (C7)
 )
 target_include_directories(logcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(logcore PUBLIC OpenMP::OpenMP_CXX)
@@ -88,7 +89,6 @@ if(LOGSTAT_BUILD_CLI)
   add_executable(logstat
     src/main.cpp
     src/cli.cpp
-    src/engine_seq.cpp
     src/engine_par.cpp
   )
   target_link_libraries(logstat PRIVATE logcore)
