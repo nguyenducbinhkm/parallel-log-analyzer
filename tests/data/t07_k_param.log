@@ -1,0 +1,4 @@
+2026-12-01T08:00:01.000 INFO X user=a session=s1
+2026-12-01T08:00:02.000 INFO Y user=b session=s2
+2026-12-01T08:00:03.000 INFO X user=c session=s3
+2026-12-01T08:00:04.000 INFO Z user=a session=s1
