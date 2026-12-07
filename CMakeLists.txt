@@ -26,7 +26,7 @@ set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g")
 # ---------------------------------------------------------------------------
 option(LOGSTAT_NATIVE      "Bat -march=native (V2, chi do tren may da build)" OFF)
 option(LOGSTAT_BUILD_CLI   "Build logstat (can src/main.cpp, cli.cpp, engine_*.cpp)" OFF)
-option(LOGSTAT_BUILD_LOGGEN "Build loggen (can tools/loggen.cpp)" OFF)
+option(LOGSTAT_BUILD_LOGGEN "Build loggen (bo sinh log, C9)" ON)
 set(LOGSTAT_SANITIZE "none" CACHE STRING "Sanitizer cho build Debug: none | address | thread")
 set_property(CACHE LOGSTAT_SANITIZE PROPERTY STRINGS none address thread)
 
@@ -94,8 +94,12 @@ if(LOGSTAT_BUILD_CLI)
   target_link_libraries(logstat PRIVATE logcore)
 endif()
 
+# Bo sinh log (C9): phan sinh la thu vien rieng, KHONG phu thuoc logcore (doc lap voi logstat)
+add_library(loggencore STATIC tools/loggen_core.cpp)
+target_include_directories(loggencore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 if(LOGSTAT_BUILD_LOGGEN)
   add_executable(loggen tools/loggen.cpp)
+  target_link_libraries(loggen PRIVATE loggencore)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -106,7 +110,7 @@ file(GLOB LOGSTAT_UNIT_TEST_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/test_*.cpp)
 add_executable(unit_tests tests/unit/main.cpp ${LOGSTAT_UNIT_TEST_SOURCES})
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit)
-target_link_libraries(unit_tests PRIVATE logcore)
+target_link_libraries(unit_tests PRIVATE logcore loggencore)
 target_compile_definitions(unit_tests PRIVATE
   LOGSTAT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
 add_test(NAME unit_tests COMMAND unit_tests)
