@@ -77,3 +77,10 @@ Testing/
 # Moi truong Python
 .venv/
 __pycache__/
+
+# Ket qua chay va benchmark: chi commit so do tho, bang tong hop, thong tin may, bieu do
+/results/*
+!/results/raw_*.csv
+!/results/agg_*.csv
+!/results/machine_*.json
+!/results/figures/

@@ -1,23 +1,35 @@
 param([string]$Output = "results/machine_$($env:COMPUTERNAME).json")
 
-# Ghi cấu hình máy để đối chiếu với bộ số liệu benchmark 
+# Ghi cau hinh may de doi chieu voi bo so lieu benchmark.
+$disk = Get-PhysicalDisk -ErrorAction SilentlyContinue | Select-Object -First 1 FriendlyName, MediaType, BusType
 $info = [ordered]@{
-    captured_at = (Get-Date).ToString("o")
-    computer = $env:COMPUTERNAME
-    cpu = @(Get-CimInstance Win32_Processor |
+    machine_id     = $env:COMPUTERNAME
+    captured_at    = (Get-Date).ToString("o")
+    cpu            = @(Get-CimInstance Win32_Processor |
         Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed)
-    os = Get-CimInstance Win32_OperatingSystem |
+    os             = Get-CimInstance Win32_OperatingSystem |
         Select-Object Caption, Version, BuildNumber, OSArchitecture
-    ram = Get-CimInstance Win32_ComputerSystem |
-        Select-Object TotalPhysicalMemory
-    compiler = (& g++ --version 2>&1 | Select-Object -First 1)
-    cmake = (& cmake --version 2>&1 | Select-Object -First 1)
-    commit = (& git rev-parse --short HEAD 2>&1)
+    ram_bytes      = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+    disk           = $disk
+    compiler       = (& g++ --version 2>&1 | Select-Object -First 1) -join ""
+    cmake          = (& cmake --version 2>&1 | Select-Object -First 1) -join ""
+    commit         = (& git rev-parse --short HEAD 2>&1) -join ""
+    omp_num_threads = $env:OMP_NUM_THREADS
+    omp_proc_bind  = $env:OMP_PROC_BIND
 }
 
-$parent = Split-Path -Parent $Output
+# Chap nhan ca duong dan tuyet doi lan tuong doi.
+$full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+$parent = Split-Path -Parent $full
 if ($parent) {
     New-Item -ItemType Directory -Force $parent | Out-Null
 }
-$info | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $Output
-Write-Output "Saved: $Output"
+# UTF-8 khong BOM de Python doc duoc truc tiep.
+$json = $info | ConvertTo-Json -Depth 5
+try {
+    [System.IO.File]::WriteAllText($full, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
+} catch {
+    Write-Error "Khong ghi duoc ${full}: $($_.Exception.Message)"
+    exit 1
+}
+Write-Output "Da ghi: $full"
