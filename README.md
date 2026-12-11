@@ -194,8 +194,17 @@ python ui\app.py
 
 Cần build `logstat` và `loggen` trước (mục 2). Giao diện dùng tkinter, có sẵn trong Python, không cần cài thêm. Nó không tự phân tích log: nó gọi `loggen.exe` và `logstat.exe` rồi đọc `summary.json` để hiển thị.
 
-- **Tab "Sinh log":** chọn nơi lưu bằng nút **Chọn...**, đặt số dòng, seed, phân phối, thứ tự thời gian, kiểu xuống dòng, tỉ lệ dòng lỗi và dòng trống, rồi bấm **Sinh log**. Kèm file log là file `<tên>.log.meta.json` chứa đáp án để đối chiếu. Nếu tích ô "Chuyển sang tab Đọc log", file vừa sinh được chọn sẵn để đọc.
-- **Tab "Đọc log":** bấm **Chọn file...** để chọn file log, chọn thư mục kết quả, chế độ `seq`/`par`, số luồng, top-k, độ dài cửa sổ, rồi bấm **Chạy thống kê**. Kết quả hiện trong các tab: Tổng quan, Theo level, Top code/user/session, Cửa sổ thời gian (tối đa 5000 dòng; đầy đủ trong `windows.csv`), Thời gian (ms), Màn hình logstat (cảnh báo và bảng tóm tắt gốc). Tham số sai hoặc file lỗi thì dòng thông báo hiện lỗi của `logstat`.
+Mỗi tab có cột tham số bên trái và vùng kết quả bên phải. Phía trên vùng kết quả là các ô số liệu chính.
+
+- **1. Sinh log:** bấm nút **…** để chọn nơi lưu, đặt các tham số rồi bấm **Sinh log**. Kèm file log là file `<tên>.log.meta.json` chứa đáp án. Các ô số liệu hiện số dòng hợp lệ và số dòng lỗi lấy từ file đáp án. File vừa sinh được chọn sẵn ở tab 2 và tab 3.
+- **2. Đọc và thống kê:** chọn file log và thư mục kết quả, chế độ, số luồng, top-k, cửa sổ, rồi bấm **Chạy thống kê**. Kết quả có các tab: Tổng quan, Theo level, Top code/user/session, Cửa sổ thời gian (tối đa 5000 dòng; đầy đủ trong `windows.csv`), Dòng lỗi (theo mã E01–E11), Thời gian các pha, và Đầu ra logstat.
+- **3. So sánh tuần tự – song song:**
+  - Chọn file log, danh sách số luồng (ví dụ `1 2 4`), số lần đo, số lần khởi động, rồi bấm **Chạy so sánh**.
+  - Mỗi lần đo chạy tuần tự trước, rồi lần lượt các cấu hình song song. Mỗi lần chạy là một tiến trình riêng, chỉ ghi `summary.json`. Lấy trung vị của các lần đo.
+  - Kết quả gồm: bảng thời gian (trung vị, nhỏ nhất, lớn nhất), speedup S(p) = T_tuần tự / T_p, hiệu suất E(p) = S(p)/p, và hai biểu đồ thời gian và speedup (đường nét đứt là speedup lý tưởng).
+  - Cột **Kết quả** kiểm tra mỗi cấu hình song song cho đúng số liệu như tuần tự (so phần `counts`, `topk`, `windows` của `summary.json`).
+  - Có thể chọn so **phần tính toán** (phân tích + gộp) hoặc **toàn bộ chương trình**.
+  - Số đo này chỉ để minh hoạ; số liệu cho báo cáo dùng `scripts/bench.py` (mục 6).
 
 Kết quả mặc định ghi vào `out\giao_dien\`. File sinh mặc định lưu ở `data\log_tu_giao_dien.log`. Cả hai không được commit.
 
