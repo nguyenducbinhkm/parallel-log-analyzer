@@ -12,6 +12,7 @@ import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from tkinter import font as tkfont
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE_SUFFIX = ".exe" if os.name == "nt" else ""
@@ -32,7 +33,6 @@ ORDER_CHOICES = {"Tăng dần (sorted)": "sorted", "Gần tăng dần (jitter)":
 EOL_CHOICES = {"LF (Linux)": "lf", "CRLF (Windows)": "crlf"}
 MODE_CHOICES = {"Song song (par)": "par", "Tuần tự (seq)": "seq"}
 BY_CHOICES = {"Theo code": "code", "Theo level": "level"}
-METRIC_CHOICES = {"Phần tính toán": "compute", "Toàn bộ chương trình": "total"}
 
 PHASE_NAMES = {
     "read": "Đọc file", "parse_count": "Phân tích + đếm", "merge": "Gộp kết quả các luồng",
@@ -105,19 +105,6 @@ def parse_thread_list(text: str) -> list[int]:
     return values
 
 
-def compare_rows(samples: dict[tuple[str, int], list[float]], matches: dict[tuple[str, int], bool]):
-    t_seq = statistics.median(samples[("seq", 1)])
-    rows = []
-    for (mode, p), values in samples.items():
-        med = statistics.median(values)
-        speedup = t_seq / med if med > 0 else float("nan")
-        rows.append({
-            "mode": mode, "threads": p, "median": med, "min": min(values), "max": max(values),
-            "speedup": speedup, "efficiency": speedup / p, "match": matches[(mode, p)],
-        })
-    return rows
-
-
 def human_size(n: float) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
@@ -128,6 +115,137 @@ def human_size(n: float) -> str:
 
 def fmt_int(n: int) -> str:
     return f"{n:,}".replace(",", " ")
+
+
+PHASES = ("read", "parse_count", "merge", "topk", "window", "output")
+PHASE_COLORS = {"read": "#8e9aaf", "parse_count": "#1f5fa8", "merge": "#e07b39",
+                "topk": "#6aa84f", "window": "#b07cc6", "output": "#c9b458"}
+
+
+def karp_flatt(speedup: float, p: int) -> float | None:
+    # Tỉ lệ tuần tự ước lượng từ số đo; tăng theo p nghĩa là chi phí song song tăng.
+    if p <= 1 or speedup <= 0:
+        return None
+    return (1 / speedup - 1 / p) / (1 - 1 / p)
+
+
+def amdahl(serial: float, p: int) -> float:
+    return 1 / (serial + (1 - serial) / p)
+
+
+def summarize_runs(samples: dict[tuple[str, int], list[dict]], matches: dict[tuple[str, int], bool]) -> list[dict]:
+    def med(runs, key):
+        return statistics.median(r[key] for r in runs)
+
+    seq = samples[("seq", 1)]
+    seq_total, seq_compute = med(seq, "total"), med(seq, "compute")
+    rows = []
+    for (mode, p), runs in samples.items():
+        computes = [r["compute"] for r in runs]
+        totals = [r["total"] for r in runs]
+        total, compute = med(runs, "total"), med(runs, "compute")
+        s_total = seq_total / total if total > 0 else 0.0
+        s_compute = seq_compute / compute if compute > 0 else 0.0
+        mean = statistics.mean(computes)
+        rows.append({
+            "mode": mode, "threads": p, "label": "seq" if mode == "seq" else f"p={p}",
+            "total": total, "compute": compute, "phases": {k: med(runs, k) for k in PHASES},
+            "compute_runs": computes, "total_min": min(totals), "total_max": max(totals),
+            "compute_min": min(computes), "compute_max": max(computes),
+            "stdev": statistics.stdev(computes) if len(computes) > 1 else 0.0,
+            "cv": 100 * statistics.stdev(computes) / mean if len(computes) > 1 and mean > 0 else 0.0,
+            "s_total": s_total, "s_compute": s_compute,
+            "e_total": s_total / p, "e_compute": s_compute / p,
+            "kf": karp_flatt(s_compute, p) if mode == "par" else None,
+            "match": matches[(mode, p)],
+        })
+    return rows
+
+
+def analysis_text(rows: list[dict], size_bytes: int, lines: int) -> list[tuple[str, str]]:
+    seq = rows[0]
+    par = [r for r in rows if r["mode"] == "par"]
+    out: list[tuple[str, str]] = []
+    if not par:
+        return [("Chưa đủ dữ liệu", "Cần ít nhất một cấu hình song song.")]
+    best = min(par, key=lambda r: r["compute"])
+    pmax = max(par, key=lambda r: r["threads"])
+    serial = max(0.0, 1 - seq["compute"] / seq["total"]) if seq["total"] > 0 else 0.0
+
+    out.append(("Tổng quan", (
+        f"File {human_size(size_bytes)}, {fmt_int(lines)} dòng. Tuần tự mất {seq['total']:.1f} ms, trong đó phần "
+        f"tính toán (phân tích + đếm) {seq['compute']:.1f} ms = {100 * seq['compute'] / seq['total']:.0f}% tổng thời gian.\n"
+        f"Nhanh nhất là {best['threads']} luồng: tính toán {best['compute']:.1f} ms ⇒ speedup {best['s_compute']:.2f}× "
+        f"(hiệu suất {100 * best['e_compute']:.0f}%); toàn chương trình {best['total']:.1f} ms ⇒ speedup {best['s_total']:.2f}×.")))
+
+    if seq["compute"] < 20:
+        out.append(("File quá nhỏ để song song có lợi", (
+            f"Phần tính toán tuần tự chỉ mất {seq['compute']:.2f} ms, nhỏ hơn hoặc ngang chi phí tạo luồng và gộp "
+            f"kết quả, nên song song có thể chậm hơn. Hãy so trên file từ khoảng 10 MB (100 000 dòng) trở lên.")))
+
+    p = pmax["threads"]
+    out.append(("Vì sao speedup toàn chương trình thấp hơn", (
+        f"Chỉ phần phân tích + đếm được song song hoá. Đọc file, top-k, cửa sổ và ghi kết quả vẫn chạy tuần tự, "
+        f"chiếm {100 * serial:.0f}% thời gian của bản tuần tự.\n"
+        f"Theo định luật Amdahl S(p) = 1 / (s + (1 − s)/p) với s = {serial:.2f}: tối đa {amdahl(serial, p):.2f}× ở "
+        f"{p} luồng và không vượt quá {1 / serial if serial > 0 else float('inf'):.2f}× dù thêm bao nhiêu luồng. "
+        f"Đo được {pmax['s_total']:.2f}× ở {p} luồng.")))
+
+    kfs = [(r["threads"], r["kf"]) for r in par if r["kf"] is not None]
+    if kfs:
+        listing = ", ".join(f"p={q}: {v:.3f}" for q, v in kfs)
+        if len(kfs) >= 2 and kfs[-1][1] > kfs[0][1] * 1.2 + 0.01:
+            trend = ("tăng theo số luồng ⇒ phần mất mát chủ yếu là chi phí song song (tạo luồng, gộp kết quả, "
+                     "tranh chấp băng thông bộ nhớ) và sẽ lớn dần khi thêm luồng.")
+        else:
+            trend = "gần như không đổi ⇒ phần mất mát chủ yếu là phần tuần tự cố hữu trong phần tính toán."
+        mean_kf = statistics.mean(v for _, v in kfs)
+        limit = f" Ước lượng speedup tối đa của phần tính toán ≈ 1/e = {1 / mean_kf:.1f}×." if mean_kf > 0 else ""
+        out.append(("Chỉ số Karp–Flatt e(p) = (1/S − 1/p) / (1 − 1/p)", f"{listing}. Giá trị {trend}{limit}"))
+
+    p1 = next((r for r in par if r["threads"] == 1), None)
+    if p1:
+        overhead = 100 * (p1["compute"] / seq["compute"] - 1)
+        out.append(("Chi phí của bản song song khi chỉ có 1 luồng", (
+            f"Song song 1 luồng mất {p1['compute']:.1f} ms so với tuần tự {seq['compute']:.1f} ms "
+            f"({overhead:+.1f}%). Đây là chi phí tạo vùng song song, chia đoạn và gộp kết quả; "
+            f"{'đáng kể' if overhead > 5 else 'nhỏ'} so với phần tính toán.")))
+
+    merges = [(r["threads"], r["phases"]["merge"]) for r in par]
+    m_lo, m_hi = merges[0], merges[-1]
+    share = 100 * pmax["phases"]["merge"] / pmax["compute"] if pmax["compute"] > 0 else 0
+    out.append(("Bước gộp kết quả", (
+        f"Thời gian gộp từ {m_lo[1]:.2f} ms ({m_lo[0]} luồng) đến {m_hi[1]:.2f} ms ({m_hi[0]} luồng), "
+        f"chiếm {share:.1f}% phần tính toán ở {pmax['threads']} luồng. Gộp chạy tuần tự sau khi các luồng xong, "
+        f"nên tăng theo số luồng và số khoá khác nhau.")))
+
+    dom = max(PHASES, key=lambda k: best["phases"][k])
+    out.append(("Pha tốn thời gian nhất (cấu hình nhanh nhất)", (
+        f"{PHASE_NAMES[dom]}: {best['phases'][dom]:.1f} ms = {100 * best['phases'][dom] / best['total']:.0f}% tổng. "
+        + ("Phần này không được song song hoá, muốn nhanh hơn phải tối ưu chính nó."
+           if dom != "parse_count" else "Phần này đã song song, có thể tăng số luồng hoặc dùng file lớn hơn."))))
+
+    worst = max(rows, key=lambda r: r["cv"])
+    note = ("Nhiễu lớn: nên tăng số lần đo, đóng chương trình khác và cắm sạc."
+            if worst["cv"] > 10 else "Số đo ổn định.")
+    out.append(("Độ ổn định", f"Hệ số biến thiên lớn nhất {worst['cv']:.1f}% ({worst['label']}). {note}"))
+
+    over = [r["threads"] for r in par if r["threads"] > CPU_COUNT]
+    if over:
+        out.append(("Vượt số luồng CPU", (
+            f"Máy có {CPU_COUNT} luồng CPU; cấu hình {', '.join(map(str, over))} luồng phải chia sẻ lõi nên "
+            f"không thể nhanh hơn.")))
+
+    mb = size_bytes / 1e6
+    out.append(("Thông lượng", (
+        f"Tuần tự {mb / (seq['total'] / 1000):.1f} MB/s toàn chương trình, "
+        f"{lines / seq['compute'] / 1000:.2f} triệu dòng/s phần tính toán; nhanh nhất ({best['threads']} luồng) "
+        f"{mb / (best['total'] / 1000):.1f} MB/s, {lines / best['compute'] / 1000:.2f} triệu dòng/s.")))
+
+    bad = [r["label"] for r in rows if not r["match"]]
+    out.append(("Tính đúng", "Mọi cấu hình song song cho kết quả giống hệt tuần tự."
+                if not bad else f"CẤU HÌNH CHO KẾT QUẢ KHÁC TUẦN TỰ: {', '.join(bad)}."))
+    return [(f"{i}. {head}", text) for i, (head, text) in enumerate(out, start=1)]
 
 
 class App(tk.Tk):
@@ -533,12 +651,13 @@ class App(tk.Tk):
 
     def _build_cmp_tab(self) -> None:
         left, right = self._left_right(self.cmp_tab)
-        self.c_file = tk.StringVar(value=str(ROOT / "tests" / "data" / "sample.log"))
+        candidates = [ROOT / "data" / f"synthetic_{n}_uniform_seed42.log" for n in ("1e6", "1e5")]
+        default_log = next((c for c in candidates if c.exists()), ROOT / "tests" / "data" / "sample.log")
+        self.c_file = tk.StringVar(value=str(default_log))
         default_threads = " ".join(str(p) for p in (1, 2, 4, 8, 16, 32) if p <= CPU_COUNT)
         self.c_threads = tk.StringVar(value=default_threads)
         self.c_repeats = tk.StringVar(value="5")
         self.c_warmup = tk.StringVar(value="1")
-        self.c_metric = tk.StringVar(value="Phần tính toán")
 
         f = self._form(left, "Dữ liệu")
         f.pack(fill="x")
@@ -549,44 +668,93 @@ class App(tk.Tk):
         self._field(f, 0, "Số luồng thử", self.c_threads, "Cách nhau bởi dấu cách")
         self._field(f, 1, "Số lần đo", self.c_repeats, "Lấy trung vị")
         self._field(f, 2, "Lần khởi động", self.c_warmup, "Chạy trước, không tính")
-        self._field(f, 3, "Thời gian so", self.c_metric, "Tính toán: không gồm đọc/ghi file", METRIC_CHOICES)
         ttk.Button(left, text="Chạy so sánh", style="Accent.TButton", command=self._compare).pack(fill="x", pady=10)
         self.c_progress = ttk.Progressbar(left, mode="determinate")
         self.c_progress.pack(fill="x")
         self.c_progress_text = tk.StringVar(value="")
         ttk.Label(left, textvariable=self.c_progress_text, style="Hint.TLabel").pack(anchor="w", pady=(2, 8))
-        ttk.Label(left, text="Speedup S(p) = T tuần tự / T song song (p luồng)\n"
-                             "Hiệu suất E(p) = S(p) / p\n"
-                             "Số đo ở đây để minh hoạ; số liệu báo cáo\n"
-                             "dùng scripts/bench.py.", style="Hint.TLabel", justify="left").pack(anchor="w")
+
+        f = self._form(left, "Công thức")
+        f.pack(fill="x")
+        ttk.Label(f, text="Speedup  S(p) = T tuần tự / T(p)\n"
+                          "Hiệu suất  E(p) = S(p) / p\n"
+                          "Amdahl  S(p) = 1 / (s + (1 − s)/p)\n"
+                          "Karp–Flatt  e(p) = (1/S − 1/p) / (1 − 1/p)\n"
+                          "CV = độ lệch chuẩn / trung bình",
+                  justify="left", font=("Consolas", 9)).grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Label(left, text="Số đo để minh hoạ; số liệu báo cáo dùng scripts/bench.py.",
+                  style="Hint.TLabel", wraplength=340).pack(anchor="w", pady=(6, 0))
 
         cards = ttk.Frame(right)
         cards.pack(fill="x", pady=(0, 6))
-        self.c_card_seq = self._card(cards, "Thời gian tuần tự (trung vị)")
-        self.c_best_title = tk.StringVar(value="Song song nhanh nhất")
-        self.c_speedup_title = tk.StringVar(value="Speedup cao nhất")
+        self.c_card_seq = self._card(cards, "Tuần tự (tính toán)")
+        self.c_best_title = tk.StringVar(value="Song song tốt nhất")
         self.c_card_best = self._card(cards, self.c_best_title)
-        self.c_card_speedup = self._card(cards, self.c_speedup_title)
+        self.c_card_sc = self._card(cards, "Speedup (tính toán)")
+        self.c_card_st = self._card(cards, "Speedup (toàn bộ)")
         self.c_card_match = self._card(cards, "Kết quả seq = par")
         self.c_info = tk.StringVar(value="Chọn file log rồi bấm \"Chạy so sánh\".")
         ttk.Label(right, textvariable=self.c_info, style="Info.TLabel").pack(anchor="w", pady=(0, 4))
 
-        charts = ttk.Frame(right)
-        charts.pack(fill="x")
-        self.c_chart_time = tk.Canvas(charts, height=230, bg=CARD_BG, highlightthickness=1, highlightbackground="#d5dbe3")
-        self.c_chart_time.pack(side="left", fill="x", expand=True, padx=(0, 4))
-        self.c_chart_speed = tk.Canvas(charts, height=230, bg=CARD_BG, highlightthickness=1, highlightbackground="#d5dbe3")
-        self.c_chart_speed.pack(side="left", fill="x", expand=True, padx=(4, 0))
+        sub = ttk.Notebook(right)
+        sub.pack(fill="both", expand=True)
+        self.c_charts: list[tuple[tk.Canvas, object]] = []
 
-        table = ttk.Frame(right)
-        table.pack(fill="both", expand=True, pady=(8, 0))
+        page = ttk.Frame(sub, padding=6)
+        sub.add(page, text="Tổng quan")
+        row = self._chart_row(page)
+        self._add_chart(row, self._draw_time_overview)
+        self._add_chart(row, self._draw_speedup)
+        holder = ttk.Frame(page)
+        holder.pack(fill="both", expand=True, pady=(6, 0))
         self.t_compare = self._make_table(
-            table, ("Cấu hình", "Luồng", "Trung vị (ms)", "Nhỏ nhất", "Lớn nhất", "Speedup", "Hiệu suất", "Kết quả"),
-            {"Cấu hình": 110, "Luồng": 60, "Trung vị (ms)": 110, "Nhỏ nhất": 90, "Lớn nhất": 90,
-             "Speedup": 80, "Hiệu suất": 80, "Kết quả": 160})
+            holder, ("Cấu hình", "T tổng (ms)", "T tính toán (ms)", "S tổng", "S tính toán",
+                              "E tính toán", "Karp–Flatt", "MB/s", "Kết quả"),
+            {"Cấu hình": 90, "T tổng (ms)": 100, "T tính toán (ms)": 120, "S tổng": 70, "S tính toán": 90,
+             "E tính toán": 90, "Karp–Flatt": 90, "MB/s": 70, "Kết quả": 120})
+
+        page = ttk.Frame(sub, padding=6)
+        sub.add(page, text="Phân rã theo pha")
+        row = self._chart_row(page)
+        self._add_chart(row, self._draw_phases)
+        self._add_chart(row, self._draw_efficiency)
+        holder = ttk.Frame(page)
+        holder.pack(fill="both", expand=True, pady=(6, 0))
+        self.t_phases = self._make_table(holder, ("Pha",))
+
+        page = ttk.Frame(sub, padding=6)
+        sub.add(page, text="Độ ổn định")
+        row = self._chart_row(page)
+        self._add_chart(row, self._draw_spread)
+        holder = ttk.Frame(page)
+        holder.pack(fill="both", expand=True, pady=(6, 0))
+        self.t_spread = self._make_table(
+            holder, ("Cấu hình", "Các lần đo (ms, tính toán)", "Trung vị", "Nhỏ nhất", "Lớn nhất", "Độ lệch chuẩn", "CV"),
+            {"Cấu hình": 90, "Các lần đo (ms, tính toán)": 280, "Trung vị": 90, "Nhỏ nhất": 90, "Lớn nhất": 90,
+             "Độ lệch chuẩn": 110, "CV": 70})
+
+        page = ttk.Frame(sub, padding=6)
+        sub.add(page, text="Nhận xét")
+        self.c_notes = tk.Text(page, wrap="word", font=(FONT, 10), relief="flat", bg=CARD_BG, padx=14, pady=10)
+        self.c_notes.tag_configure("h", font=(FONT, 11, "bold"), foreground=ACCENT, spacing1=8)
+        self.c_notes.tag_configure("p", spacing1=2, spacing3=4, lmargin1=8, lmargin2=8)
+        self.c_notes.pack(fill="both", expand=True)
+        self.c_notes.insert("end", "Chạy so sánh để xem phân tích.", "p")
+        self.c_notes.configure(state="disabled")
+
         self.c_rows: list[dict] = []
-        for cv in (self.c_chart_time, self.c_chart_speed):
-            cv.bind("<Configure>", lambda e: self._draw_charts())
+
+    def _chart_row(self, page) -> ttk.Frame:
+        row = ttk.Frame(page)
+        row.pack(fill="x")
+        return row
+
+    def _add_chart(self, row, draw) -> None:
+        cv = tk.Canvas(row, height=260, bg=CARD_BG, highlightthickness=1, highlightbackground="#d5dbe3")
+        pad = (0, 4) if not row.pack_slaves() else (4, 0)
+        cv.pack(side="left", fill="x", expand=True, padx=pad)
+        cv.bind("<Configure>", lambda e: draw(cv))
+        self.c_charts.append((cv, draw))
 
     def _choose_cmp_log(self) -> None:
         cur = Path(self.c_file.get())
@@ -610,7 +778,6 @@ class App(tk.Tk):
         except ValueError as e:
             messagebox.showerror("Tham số sai", f"Tham số sai: {e}")
             return
-        metric = METRIC_CHOICES[self.c_metric.get()]
         configs = [("seq", 1)] + [("par", p) for p in threads]
         total_runs = (warmup + repeats) * len(configs)
         self.c_progress.configure(maximum=total_runs, value=0)
@@ -620,6 +787,7 @@ class App(tk.Tk):
         def work():
             samples = {cfg: [] for cfg in configs}
             signatures: dict = {}
+            lines = 0
             done = 0
             # Vòng ngoài là lần lặp, vòng trong là cấu hình: nhiễu của máy chia đều cho các cấu hình.
             for rep in range(warmup + repeats):
@@ -634,89 +802,244 @@ class App(tk.Tk):
                                            f"{errors[0] if errors else explain_exit(code) or stderr.strip()[:200]}")
                     s = load_summary(out)
                     signatures.setdefault((mode, p), result_signature(s))
+                    lines = s["counts"]["total_lines"]
                     if rep >= warmup:
-                        samples[(mode, p)].append(s["timing_ms"][metric])
+                        samples[(mode, p)].append(s["timing_ms"])
                     done += 1
                     label = "khởi động" if rep < warmup else f"lần {rep - warmup + 1}/{repeats}"
                     self._report(self._compare_progress, (done, total_runs, f"{label} · {mode} {p} luồng"))
             matches = {cfg: signatures[cfg] == signatures[("seq", 1)] for cfg in configs}
-            return compare_rows(samples, matches)
+            return summarize_runs(samples, matches), lines
 
         self.c_info.set(f"Đang đo {Path(log_file).name}: {len(configs)} cấu hình × {warmup + repeats} lần...")
         self._start("Đang so sánh tuần tự – song song...", work,
-                    lambda rows, err: self._compare_done(log_file, metric, rows, err))
+                    lambda res, err: self._compare_done(log_file, res, err))
 
     def _compare_progress(self, value) -> None:
         done, total, text = value
         self.c_progress.configure(value=done)
         self.c_progress_text.set(f"{done}/{total} · {text}")
 
-    def _compare_done(self, log_file: str, metric: str, rows, err) -> None:
+    def _compare_done(self, log_file: str, res, err) -> None:
         if err:
             self.c_info.set(f"Lỗi: {err}")
             self.status.set("So sánh thất bại")
             return
+        rows, lines = res
         self.c_rows = rows
+        size = Path(log_file).stat().st_size
         seq = rows[0]
-        par = [r for r in rows if r["mode"] == "par"]
-        best = min(par, key=lambda r: r["median"]) if par else seq
-        top = max(par, key=lambda r: r["speedup"]) if par else seq
+        par = [r for r in rows if r["mode"] == "par"] or [seq]
+        best = min(par, key=lambda r: r["compute"])
         all_match = all(r["match"] for r in rows)
-        self.c_card_seq.set(f"{seq['median']:.2f} ms")
-        self.c_card_best.set(f"{best['median']:.2f} ms")
-        self.c_best_title.set(f"Song song nhanh nhất · {best['threads']} luồng")
-        self.c_card_speedup.set(f"{top['speedup']:.2f}×")
-        self.c_speedup_title.set(f"Speedup cao nhất · {top['threads']} luồng")
+        self.c_card_seq.set(f"{seq['compute']:.1f} ms")
+        self.c_card_best.set(f"{best['compute']:.1f} ms")
+        self.c_best_title.set(f"Song song tốt nhất (p={best['threads']})")
+        self.c_card_sc.set(f"{best['s_compute']:.2f}×")
+        self.c_card_st.set(f"{best['s_total']:.2f}×")
         self.c_card_match.set("Khớp" if all_match else "KHÁC")
-        name = "phần tính toán" if metric == "compute" else "toàn bộ chương trình"
-        self.c_info.set(f"{Path(log_file).name} ({human_size(Path(log_file).stat().st_size)}) · thời gian {name}")
+        self.c_info.set(f"{Path(log_file).name} · {human_size(size)} · {fmt_int(lines)} dòng · "
+                        f"trung vị của {len(seq['compute_runs'])} lần đo")
+        mb = size / 1e6
         self._fill(self.t_compare, [
-            ("Tuần tự" if r["mode"] == "seq" else "Song song", r["threads"], f"{r['median']:.3f}",
-             f"{r['min']:.3f}", f"{r['max']:.3f}", f"{r['speedup']:.2f}×", f"{100 * r['efficiency']:.0f}%",
-             "Giống tuần tự" if r["match"] else "KHÁC tuần tự")
+            (r["label"], f"{r['total']:.2f}", f"{r['compute']:.2f}", f"{r['s_total']:.2f}×", f"{r['s_compute']:.2f}×",
+             f"{100 * r['e_compute']:.0f}%", "–" if r["kf"] is None else f"{r['kf']:.3f}",
+             f"{mb / (r['total'] / 1000):.1f}", "Giống tuần tự" if r["match"] else "KHÁC tuần tự")
             for r in rows], bad=lambda row: row[-1].startswith("KHÁC"))
-        self._draw_charts()
+
+        cols = ("Pha",) + tuple(r["label"] for r in rows) + ("Speedup pha",)
+        self.t_phases.configure(columns=cols)
+        for c in cols:
+            self.t_phases.heading(c, text=c)
+            self.t_phases.column(c, width=230 if c == "Pha" else 90, anchor="w")
+        phase_rows = []
+        for k in PHASES + ("compute", "total"):
+            values = [r["phases"][k] if k in PHASES else r[k] for r in rows]
+            best_v = values[rows.index(best)]
+            speed = f"{values[0] / best_v:.2f}×" if best_v > 0 and values[0] > 0 else "–"
+            phase_rows.append((PHASE_NAMES[k], *[f"{v:.2f}" for v in values], speed))
+        self._fill(self.t_phases, phase_rows)
+
+        self._fill(self.t_spread, [
+            (r["label"], "  ".join(f"{v:.1f}" for v in r["compute_runs"]), f"{r['compute']:.2f}",
+             f"{r['compute_min']:.2f}", f"{r['compute_max']:.2f}", f"{r['stdev']:.2f}", f"{r['cv']:.1f}%")
+            for r in rows], bad=lambda row: float(row[-1].rstrip("%")) > 10)
+
+        self.c_notes.configure(state="normal")
+        self.c_notes.delete("1.0", "end")
+        for head, body in analysis_text(rows, size, lines):
+            self.c_notes.insert("end", head + "\n", "h")
+            self.c_notes.insert("end", body + "\n", "p")
+        self.c_notes.configure(state="disabled")
+
+        for cv, draw in self.c_charts:
+            draw(cv)
         self.status.set("So sánh xong" + ("" if all_match else " · CÓ CẤU HÌNH CHO KẾT QUẢ KHÁC"))
 
-    def _draw_charts(self) -> None:
-        rows = self.c_rows
-        self._bar_chart(self.c_chart_time, "Thời gian (ms, trung vị)",
-                        [("seq" if r["mode"] == "seq" else f"p={r['threads']}", r["median"]) for r in rows], None)
-        par = [r for r in rows if r["mode"] == "par"]
-        self._bar_chart(self.c_chart_speed, "Speedup (đường nét đứt: lý tưởng = p)",
-                        [(f"p={r['threads']}", r["speedup"]) for r in par], [r["threads"] for r in par])
-
-    def _bar_chart(self, cv: tk.Canvas, title: str, data: list[tuple[str, float]], ideal: list[int] | None) -> None:
+    def _plot(self, cv: tk.Canvas, title: str, ymax: float, legend=(), yfmt=None, n: int = 1):
+        """Vẽ khung, lưới, legend; trả về hàm đổi (chỉ số cột, giá trị) sang toạ độ."""
         cv.delete("all")
-        w, h = max(cv.winfo_width(), 200), max(cv.winfo_height(), 150)
-        cv.create_text(12, 12, text=title, anchor="nw", font=(FONT, 10, "bold"), fill="#333")
-        if not data:
-            cv.create_text(w / 2, h / 2, text="Chưa có dữ liệu", fill=MUTED, font=(FONT, 10))
-            return
-        left, right, top, bottom = 50, 14, 40, 30
-        top_val = max([v for _, v in data] + (ideal or [0])) * 1.15 or 1
-        plot_h, plot_w = h - top - bottom, w - left - right
+        w, h = max(cv.winfo_width(), 260), max(cv.winfo_height(), 180)
+        cv.create_text(12, 10, text=title, anchor="nw", font=(FONT, 10, "bold"), fill="#333")
+        small = tkfont.Font(family=FONT, size=8)
+        lx, ly = 14, 34
+        for name, color, dash in legend:
+            item_w = 20 + small.measure(name) + 14
+            if lx + item_w > w - 10:
+                lx, ly = 14, ly + 16
+            if dash is not None:
+                cv.create_line(lx, ly, lx + 16, ly, fill=color, width=2, dash=dash or "")
+            else:
+                cv.create_rectangle(lx + 3, ly - 5, lx + 13, ly + 5, fill=color, outline="")
+            cv.create_text(lx + 20, ly, text=name, anchor="w", font=(FONT, 8), fill="#333")
+            lx += item_w
+        if yfmt is None:
+            yfmt = lambda v: f"{v:,.0f}".replace(",", " ") if v >= 100 else f"{v:.3g}"
+        left, right, top, bottom = 52, 16, ly + 16, 30
+        ymax = ymax if ymax > 0 else 1
+        plot_w, plot_h = w - left - right, h - top - bottom
         for i in range(5):
-            val = top_val * i / 4
             y = h - bottom - plot_h * i / 4
             cv.create_line(left, y, w - right, y, fill="#e5e9f0")
-            cv.create_text(left - 6, y, text=f"{val:.3g}", anchor="e", font=(FONT, 8), fill=MUTED)
-        slot = plot_w / len(data)
-        bar_w = min(slot * 0.6, 60)
-        for i, (label, val) in enumerate(data):
-            cx = left + slot * (i + 0.5)
-            y = h - bottom - plot_h * val / top_val
-            cv.create_rectangle(cx - bar_w / 2, y, cx + bar_w / 2, h - bottom, fill=ACCENT, outline="")
-            cv.create_text(cx, y - 4, text=f"{val:.2f}", anchor="s", font=(FONT, 8), fill="#333")
-            cv.create_text(cx, h - bottom + 4, text=label, anchor="n", font=(FONT, 9), fill="#333")
-        if ideal:
-            points = []
-            for i, p in enumerate(ideal):
-                points += [left + slot * (i + 0.5), h - bottom - plot_h * p / top_val]
-            if len(points) >= 4:
-                cv.create_line(*points, fill=GOOD, dash=(4, 3), width=2)
-            else:
-                cv.create_oval(points[0] - 3, points[1] - 3, points[0] + 3, points[1] + 3, outline=GOOD)
+            cv.create_text(left - 6, y, text=yfmt(ymax * i / 4), anchor="e", font=(FONT, 8), fill=MUTED)
+        slot = plot_w / max(n, 1)
+
+        def xy(i: float, v: float) -> tuple[float, float]:
+            return left + slot * (i + 0.5), h - bottom - plot_h * min(v, ymax) / ymax
+
+        def label(i: int, text: str) -> None:
+            cv.create_text(left + slot * (i + 0.5), h - bottom + 4, text=text, anchor="n", font=(FONT, 9), fill="#333")
+
+        return xy, label, slot
+
+    def _empty(self, cv: tk.Canvas, title: str) -> bool:
+        if self.c_rows:
+            return False
+        cv.delete("all")
+        cv.create_text(12, 10, text=title, anchor="nw", font=(FONT, 10, "bold"), fill="#333")
+        cv.create_text(max(cv.winfo_width(), 260) / 2, max(cv.winfo_height(), 180) / 2,
+                       text="Chưa có dữ liệu", fill=MUTED, font=(FONT, 10))
+        return True
+
+    def _draw_time_overview(self, cv: tk.Canvas) -> None:
+        title = "Thời gian trung vị (ms): toàn chương trình và phần tính toán"
+        if self._empty(cv, title):
+            return
+        rows = self.c_rows
+        xy, label, slot = self._plot(cv, title, max(r["total"] for r in rows) * 1.15,
+                                     [("Toàn chương trình", "#9db8db", None), ("Tính toán", ACCENT, None)], n=len(rows))
+        bw = min(slot * 0.32, 34)
+        for i, r in enumerate(rows):
+            for off, val, color in ((-0.5, r["total"], "#9db8db"), (0.5, r["compute"], ACCENT)):
+                x, y = xy(i, val)
+                x += off * bw * 1.05
+                _, y0 = xy(i, 0)
+                cv.create_rectangle(x - bw / 2, y, x + bw / 2, y0, fill=color, outline="")
+                cv.create_text(x, y - 3, text=f"{val:.0f}" if val >= 10 else f"{val:.1f}", anchor="s", font=(FONT, 7), fill="#333")
+            label(i, r["label"])
+
+    def _draw_speedup(self, cv: tk.Canvas) -> None:
+        title = "Speedup theo số luồng"
+        if self._empty(cv, title):
+            return
+        rows = self.c_rows
+        par = [r for r in rows if r["mode"] == "par"]
+        if not par:
+            return
+        serial = max(0.0, 1 - rows[0]["compute"] / rows[0]["total"]) if rows[0]["total"] > 0 else 0.0
+        series = [
+            ("Lý tưởng S = p", GOOD, (4, 3), [r["threads"] for r in par]),
+            ("Amdahl (toàn CT)", "#b07cc6", (2, 3), [amdahl(serial, r["threads"]) for r in par]),
+            ("Tính toán", ACCENT, None, [r["s_compute"] for r in par]),
+            ("Toàn chương trình", "#e07b39", None, [r["s_total"] for r in par]),
+        ]
+        ymax = max(max(v) for *_, v in series) * 1.15
+        xy, label, _ = self._plot(cv, title, ymax, [(n, c, d or ()) for n, c, d, _ in series],
+                                  yfmt=lambda v: f"{v:.2g}×", n=len(par))
+        for name, color, dash, values in series:
+            pts = [c for i, v in enumerate(values) for c in xy(i, v)]
+            if len(pts) >= 4:
+                cv.create_line(*pts, fill=color, width=2, dash=dash or "")
+            for i, v in enumerate(values):
+                x, y = xy(i, v)
+                if not dash:
+                    below = name == "Toàn chương trình"
+                    cv.create_oval(x - 3.5, y - 3.5, x + 3.5, y + 3.5, fill=color, outline="white")
+                    cv.create_text(x + 6, y + (4 if below else -4), text=f"{v:.2f}",
+                                   anchor="nw" if below else "sw", font=(FONT, 7), fill=color)
+        for i, r in enumerate(par):
+            label(i, f"p={r['threads']}")
+
+    def _draw_phases(self, cv: tk.Canvas) -> None:
+        title = "Phân rã thời gian theo pha (ms, trung vị)"
+        if self._empty(cv, title):
+            return
+        rows = self.c_rows
+        legend = [(PHASE_NAMES[k].split(" (")[0], PHASE_COLORS[k], None) for k in PHASES]
+        xy, label, slot = self._plot(cv, title, max(r["total"] for r in rows) * 1.12, legend, n=len(rows))
+        bw = min(slot * 0.55, 56)
+        for i, r in enumerate(rows):
+            acc = 0.0
+            for k in PHASES:
+                v = r["phases"][k]
+                x, y_top = xy(i, acc + v)
+                _, y_bot = xy(i, acc)
+                if y_bot - y_top >= 0.5:
+                    cv.create_rectangle(x - bw / 2, y_top, x + bw / 2, y_bot, fill=PHASE_COLORS[k], outline="white")
+                acc += v
+            x, y = xy(i, acc)
+            cv.create_text(x, y - 3, text=f"{acc:.0f}", anchor="s", font=(FONT, 7), fill="#333")
+            label(i, r["label"])
+
+    def _draw_efficiency(self, cv: tk.Canvas) -> None:
+        title = "Hiệu suất E(p) = S(p)/p"
+        if self._empty(cv, title):
+            return
+        par = [r for r in self.c_rows if r["mode"] == "par"]
+        if not par:
+            return
+        series = [("Tính toán", ACCENT, [100 * r["e_compute"] for r in par]),
+                  ("Toàn chương trình", "#e07b39", [100 * r["e_total"] for r in par])]
+        ymax = max(110, max(max(v) for _, _, v in series) * 1.1)
+        xy, label, _ = self._plot(cv, title, ymax, [(n, c, ()) for n, c, _ in series] + [("100%", GOOD, (4, 3))],
+                                  yfmt=lambda v: f"{v:.0f}%", n=len(par))
+        x_a, y_a = xy(-0.5, 100)
+        x_b, _ = xy(len(par) - 0.5, 100)
+        cv.create_line(x_a, y_a, x_b, y_a, fill=GOOD, dash=(4, 3), width=2)
+        for name, color, values in series:
+            pts = [c for i, v in enumerate(values) for c in xy(i, v)]
+            if len(pts) >= 4:
+                cv.create_line(*pts, fill=color, width=2)
+            for i, v in enumerate(values):
+                x, y = xy(i, v)
+                below = name == "Toàn chương trình"
+                cv.create_oval(x - 3.5, y - 3.5, x + 3.5, y + 3.5, fill=color, outline="white")
+                cv.create_text(x + 6, y + (4 if below else -4), text=f"{v:.0f}%",
+                               anchor="nw" if below else "sw", font=(FONT, 7), fill=color)
+        for i, r in enumerate(par):
+            label(i, f"p={r['threads']}")
+
+    def _draw_spread(self, cv: tk.Canvas) -> None:
+        title = "Phân tán các lần đo phần tính toán (ms): điểm = từng lần, vạch = nhỏ nhất – lớn nhất, ô = trung vị"
+        if self._empty(cv, title):
+            return
+        rows = self.c_rows
+        xy, label, slot = self._plot(cv, title, max(r["compute_max"] for r in rows) * 1.15, [], n=len(rows))
+        for i, r in enumerate(rows):
+            x, y_lo = xy(i, r["compute_min"])
+            _, y_hi = xy(i, r["compute_max"])
+            _, y_med = xy(i, r["compute"])
+            cv.create_line(x, y_lo, x, y_hi, fill="#9db8db", width=2)
+            cv.create_line(x - 8, y_lo, x + 8, y_lo, fill="#9db8db", width=2)
+            cv.create_line(x - 8, y_hi, x + 8, y_hi, fill="#9db8db", width=2)
+            n = len(r["compute_runs"])
+            for j, v in enumerate(r["compute_runs"]):
+                dx = (j - (n - 1) / 2) * min(6, slot * 0.4 / max(n, 1))
+                _, y = xy(i, v)
+                cv.create_oval(x + 18 + dx - 2.5, y - 2.5, x + 18 + dx + 2.5, y + 2.5, fill="#e07b39", outline="")
+            cv.create_rectangle(x - 6, y_med - 6, x + 6, y_med + 6, fill=ACCENT, outline="white")
+            cv.create_text(x - 12, y_med, text=f"{r['compute']:.1f}", anchor="e", font=(FONT, 8), fill="#333")
+            label(i, f"{r['label']} · CV {r['cv']:.1f}%")
 
 
 def main() -> None:
