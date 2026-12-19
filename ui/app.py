@@ -216,8 +216,9 @@ def analysis_text(rows: list[dict], size_bytes: int, lines: int) -> list[tuple[s
     share = 100 * pmax["phases"]["merge"] / pmax["compute"] if pmax["compute"] > 0 else 0
     out.append(("Bước gộp kết quả", (
         f"Thời gian gộp từ {m_lo[1]:.2f} ms ({m_lo[0]} luồng) đến {m_hi[1]:.2f} ms ({m_hi[0]} luồng), "
-        f"chiếm {share:.1f}% phần tính toán ở {pmax['threads']} luồng. Gộp chạy tuần tự sau khi các luồng xong, "
-        f"nên tăng theo số luồng và số khoá khác nhau.")))
+        f"chiếm {share:.1f}% phần tính toán ở {pmax['threads']} luồng. Gộp theo cây sau khi các luồng xong: "
+        f"⌈log2 p⌉ vòng, các cặp trong một vòng gộp song song; vòng cuối chỉ còn một cặp với nhiều khoá nhất "
+        f"nên vẫn khó tăng tốc.")))
 
     dom = max(PHASES, key=lambda k: best["phases"][k])
     out.append(("Pha tốn thời gian nhất (cấu hình nhanh nhất)", (
