@@ -1,6 +1,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <omp.h>
@@ -54,12 +55,26 @@ Stats run_par(const Buffer& buffer, const Config& config, PhaseTimes& times, Par
     }
     info.threads_used = team;
 
-    ScopedTimer timer(times.merge_seconds);
-    Stats result(max_warnings);
-    for (const auto& local : locals) {
-        if (local) merge_stats(result, *local);
+    // Gop theo cay: vong step = 1, 2, 4, ... moi cap (i, i + step) gop locals[i + step] vao locals[i]
+    // song song voi cac cap khac; sau ceil(log2(team)) vong ket qua nam o locals[0].
+    // Dung omp for cho tung vong (khong dua vao tid) nen van dung neu OpenMP cap it luong hon yeu cau.
+    {
+        ScopedTimer timer(times.merge_seconds);
+        const int m = team;
+#pragma omp parallel num_threads(m) default(none) shared(locals, m)
+        {
+            for (int step = 1; step < m; step *= 2) {
+#pragma omp for schedule(static)
+                for (int i = 0; i < m; i += 2 * step) {
+                    if (i + step < m) {
+                        merge_stats(*locals[static_cast<std::size_t>(i)],
+                                    *locals[static_cast<std::size_t>(i + step)]);
+                    }
+                }  // barrier ngam: vong sau chi bat dau khi vong nay gop xong
+            }
+        }
     }
-    return result;
+    return std::move(*locals[0]);
 }
 
 }  // namespace logstat
