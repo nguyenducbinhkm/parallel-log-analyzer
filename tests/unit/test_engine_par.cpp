@@ -53,7 +53,7 @@ TEST(par_bang_seq_moi_file_moi_cau_hinh) {
             const std::string s = (bom ? std::string("\xEF\xBB\xBF") : std::string()) + read_text(f);
             const Buffer b(std::vector<char>(s.begin(), s.end()));
             const Stats seq = run_seq(b, 60000, 10);
-            for (int t : {1, 2, 3, 4, 8}) {
+            for (int t : {1, 2, 3, 4, 5, 6, 7, 8}) {   // ca so luong le / khong phai luy thua 2 cho gop cay
                 for (std::size_t cpt : {std::size_t{1}, std::size_t{4}}) {
                     ++total;
                     if (par(b, t, cpt, 0) != seq) {

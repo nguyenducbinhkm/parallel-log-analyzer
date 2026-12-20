@@ -42,7 +42,7 @@ struct RunInfo {
     std::string   format = "all";        // "csv" | "json" | "all" | "none"
     std::string   strategy = "local";    // V2; V1 ghi gia tri mac dinh
     std::string   schedule = "static";
-    std::string   merge = "seq";
+    std::string   merge = "tree";
 };
 
 // Thoi gian cac pha (ms), measured = false -> ghi null trong JSON.
