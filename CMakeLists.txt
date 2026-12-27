@@ -26,14 +26,19 @@ option(LOGSTAT_BUILD_LOGGEN "Build loggen (bo sinh log)" ON)
 set(LOGSTAT_SANITIZE "none" CACHE STRING "Sanitizer cho build Debug: none | address | thread")
 set_property(CACHE LOGSTAT_SANITIZE PROPERTY STRINGS none address thread)
 
-# MinGW: lien ket tinh libstdc++/libgomp de .exe khong nap nham DLL cu hon
-# nam truoc trong PATH (Git, iverilog...) -> loi 0xC0000139.
-option(LOGSTAT_STATIC_RUNTIME "Lien ket tinh thu vien C++/OpenMP (MinGW)" ON)
+# MinGW: lien ket tinh runtime GCC/C++ de tranh nap nham DLL cu hon trong PATH.
+# OpenMP van dung DLL cua toolchain; libgomp.a co the can cac ham dl* khong co tren Windows.
+option(LOGSTAT_STATIC_RUNTIME "Lien ket tinh runtime GCC/C++ (MinGW)" ON)
 if(MINGW AND LOGSTAT_STATIC_RUNTIME AND LOGSTAT_SANITIZE STREQUAL "none")
-  add_link_options(-static)
-  find_library(LOGSTAT_GOMP_STATIC NAMES libgomp.a)
-  if(LOGSTAT_GOMP_STATIC)
-    set(OpenMP_gomp_LIBRARY "${LOGSTAT_GOMP_STATIC}" CACHE FILEPATH "" FORCE)
+  add_link_options(-static-libgcc -static-libstdc++)
+  unset(OpenMP_gomp_LIBRARY CACHE)
+  get_filename_component(_LOGSTAT_MINGW_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+  find_file(_LOGSTAT_GOMP_IMPORT_LIBRARY
+    NAMES libgomp.dll.a
+    PATHS "${_LOGSTAT_MINGW_BIN_DIR}/../lib"
+    NO_DEFAULT_PATH)
+  if(_LOGSTAT_GOMP_IMPORT_LIBRARY)
+    set(OpenMP_gomp_LIBRARY "${_LOGSTAT_GOMP_IMPORT_LIBRARY}" CACHE FILEPATH "" FORCE)
   endif()
 endif()
 

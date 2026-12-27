@@ -12,7 +12,7 @@ Xử lý và thống kê log hệ thống bằng C++17 + OpenMP. Chương trình
 | Python | 3.x | Cho `ctest` (test `cli_e2e`) và các script |
 | matplotlib | ≥ 3.5 | Chỉ cần khi vẽ biểu đồ: `pip install -r requirements.txt` |
 
-Trên Windows, thư mục `C:\msys64\ucrt64\bin` phải nằm trong `PATH` để chạy được `g++`, `cmake`, `ninja` và các file `.exe` đã build.
+Trên Windows, thư mục `bin` của MinGW được CMake chọn phải nằm trong `PATH` khi build và chạy chương trình (ví dụ `C:\msys64\ucrt64\bin` với MSYS2 UCRT64).
 
 Kiểm tra nhanh:
 
@@ -45,7 +45,7 @@ Lệnh build tạo ra các file sau trong `build\`:
 | `unit_tests.exe` | Kiểm thử đơn vị |
 | `omp_check.exe` | Kiểm tra OpenMP có hoạt động |
 
-Trên MinGW, các file `.exe` được **liên kết tĩnh** thư viện C++ và OpenMP (tuỳ chọn `LOGSTAT_STATIC_RUNTIME`, mặc định ON), nên chạy được mà không cần `C:\msys64\ucrt64\bin` trong `PATH`. Nếu một bản build cũ báo mã thoát `3221225785` (`0xC0000139`), nghĩa là Windows đã nạp nhầm DLL `libstdc++` cũ hơn nằm trước trong `PATH` (ví dụ của Git hoặc iverilog). Chạy lại `cmake -S . -B build` rồi `cmake --build build` để build bản liên kết tĩnh.
+Trên MinGW, các file `.exe` liên kết tĩnh runtime GCC/C++ (tuỳ chọn `LOGSTAT_STATIC_RUNTIME`, mặc định ON). OpenMP dùng DLL `libgomp-1.dll` của toolchain; giữ `C:\msys64\ucrt64\bin` trong `PATH` khi chạy chương trình. Không ép liên kết tĩnh OpenMP vì một số bản `libgomp.a` gọi các hàm `dl*` không có trên Windows.
 
 Bản Debug (có kiểm tra `assert`) dùng thư mục riêng:
 
